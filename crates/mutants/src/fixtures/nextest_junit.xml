@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="7" skipped="0" failures="5" errors="0" uuid="57193635-7a9d-43e4-ab6b-3e8f23e2c216" timestamp="2026-11-29T12:53:58.613+00:00" time="2.004">
+    <testsuite name="fixture::other" tests="2" skipped="0" errors="0" failures="1">
+        <testcase name="other_fails" classname="fixture::other" timestamp="2026-11-29T12:53:58.614+00:00" time="0.003">
+            <failure message="thread &apos;other_fails&apos; (2204172) panicked at tests/other.rs:3:5" type="test failure with exit code 101">thread &apos;other_fails&apos; (2204172) panicked at tests/other.rs:3:5:
+two and two
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <system-out>
+running 1 test
+test other_fails ... FAILED
+
+failures:
+
+failures:
+    other_fails
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+</system-out>
+            <system-err>
+thread &apos;other_fails&apos; (2204172) panicked at tests/other.rs:3:5:
+two and two
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+        <testcase name="other_passes" classname="fixture::other" timestamp="2026-11-29T12:53:58.614+00:00" time="0.004"/>
+    </testsuite>
+    <testsuite name="fixture" tests="5" skipped="0" errors="0" failures="4">
+        <testcase name="tests::asserts_equal" classname="fixture" timestamp="2026-11-29T12:53:58.614+00:00" time="0.003">
+            <failure message="thread &apos;tests::asserts_equal&apos; (2204173) panicked at src/lib.rs:16:9" type="test failure with exit code 101">thread &apos;tests::asserts_equal&apos; (2204173) panicked at src/lib.rs:16:9:
+assertion `left == right` failed: the sum of 1 and 1
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <system-out>
+running 1 test
+test tests::asserts_equal ... FAILED
+
+failures:
+
+failures:
+    tests::asserts_equal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+</system-out>
+            <system-err>
+thread &apos;tests::asserts_equal&apos; (2204173) panicked at src/lib.rs:16:9:
+assertion `left == right` failed: the sum of 1 and 1
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+        <testcase name="tests::passes" classname="fixture" timestamp="2026-11-29T12:53:58.614+00:00" time="0.004"/>
+        <testcase name="tests::panics_with_two_lines" classname="fixture" timestamp="2026-11-29T12:53:58.614+00:00" time="0.004">
+            <failure message="thread &apos;tests::panics_with_two_lines&apos; (2204176) panicked at src/lib.rs:21:9" type="test failure with exit code 101">thread &apos;tests::panics_with_two_lines&apos; (2204176) panicked at src/lib.rs:21:9:
+the copy&apos;s lines differ
+and this is the second line
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <system-out>
+running 1 test
+test tests::panics_with_two_lines ... FAILED
+
+failures:
+
+failures:
+    tests::panics_with_two_lines
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+</system-out>
+            <system-err>
+thread &apos;tests::panics_with_two_lines&apos; (2204176) panicked at src/lib.rs:21:9:
+the copy&apos;s lines differ
+and this is the second line
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+        <testcase name="tests::prints_sixty_lines_then_panics" classname="fixture" timestamp="2026-11-29T12:53:58.614+00:00" time="0.004">
+            <failure message="thread &apos;tests::prints_sixty_lines_then_panics&apos; (2204177) panicked at src/lib.rs:29:9" type="test failure with exit code 101">thread &apos;tests::prints_sixty_lines_then_panics&apos; (2204177) panicked at src/lib.rs:29:9:
+after sixty lines
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <system-out>
+running 1 test
+captured line 0
+captured line 1
+captured line 2
+captured line 3
+captured line 4
+captured line 5
+captured line 6
+captured line 7
+captured line 8
+captured line 9
+captured line 10
+captured line 11
+captured line 12
+captured line 13
+captured line 14
+captured line 15
+captured line 16
+captured line 17
+captured line 18
+captured line 19
+captured line 20
+captured line 21
+captured line 22
+captured line 23
+captured line 24
+captured line 25
+captured line 26
+captured line 27
+captured line 28
+captured line 29
+captured line 30
+captured line 31
+captured line 32
+captured line 33
+captured line 34
+captured line 35
+captured line 36
+captured line 37
+captured line 38
+captured line 39
+captured line 40
+captured line 41
+captured line 42
+captured line 43
+captured line 44
+captured line 45
+captured line 46
+captured line 47
+captured line 48
+captured line 49
+captured line 50
+captured line 51
+captured line 52
+captured line 53
+captured line 54
+captured line 55
+captured line 56
+captured line 57
+captured line 58
+captured line 59
+test tests::prints_sixty_lines_then_panics ... FAILED
+
+failures:
+
+failures:
+    tests::prints_sixty_lines_then_panics
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+</system-out>
+            <system-err>
+thread &apos;tests::prints_sixty_lines_then_panics&apos; (2204177) panicked at src/lib.rs:29:9:
+after sixty lines
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+        <testcase name="tests::sleeps_past_the_slow_timeout" classname="fixture" timestamp="2026-11-29T12:53:58.614+00:00" time="2.004">
+            <failure type="test timeout"/>
+            <system-out>
+running 1 test
+</system-out>
+            <system-err></system-err>
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,0 +1,8 @@
+LibriSpeech ASR corpus (c) 2014 Vassil Panayotov, Guoguo Chen, Daniel Povey
+and Sanjeev Khudanpur, from LibriVox audiobooks, licensed under the Creative
+Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/). Source:
+https://www.openslr.org/12.
+
+/opt/voxasr/calibration-audio holds the utterances of dev-clean and dev-other
+that FP8 calibration reads, unchanged, as <set>/<utterance id>.flac.

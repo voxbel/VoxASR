@@ -1,0 +1,4298 @@
+{
+ "metadata": {
+  "config": {
+   "attention_window_frames": 1200,
+   "band_plan": [
+    [
+     100,
+     1000
+    ],
+    [
+     250,
+     4000
+    ],
+    [
+     500,
+     8000
+    ],
+    [
+     1000,
+     16000
+    ],
+    [
+     2000,
+     24000
+    ]
+   ],
+   "block_types": [
+    "transformer",
+    "mamba",
+    "transformer",
+    "mamba",
+    "transformer",
+    "mamba",
+    "transformer"
+   ],
+   "causal": true,
+   "chunk_seconds": 30.0,
+   "correction_bound": 0.5,
+   "dual_mode": false,
+   "exclusive_axes": "time",
+   "exclusive_self_attention": true,
+   "hop_length": 480,
+   "lookahead_frames": 2,
+   "lookahead_frames_choices": [
+    0,
+    2,
+    4
+   ],
+   "mamba_conv": 4,
+   "mamba_expand": 2,
+   "mamba_state": 16,
+   "mode_film": false,
+   "n_fft": 2048,
+   "num_heads": 8,
+   "overlap_seconds": 2.0,
+   "sample_rate": 48000,
+   "width": 512
+  },
+  "format": "inworld-voice-isolation",
+  "num_params": "58178056",
+  "voice_policy": "foreground"
+ },
+ "source": "the safetensors header of denoiser_realtime.safetensors, inworld/voice-isolator at 9b0285b3fe8403aa8e2f1dbb2165a80a4294c970: its metadata and each tensor's dtype and shape, no weights",
+ "tensors": {
+  "band_embedding": {
+   "dtype": "F32",
+   "shape": [
+    46,
+    512
+   ]
+  },
+  "blocks.0.band_transformer.linear1.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.0.band_transformer.linear1.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.0.band_transformer.linear2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.band_transformer.linear2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.0.band_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.band_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.band_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.band_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.band_transformer.self_attn.in_proj_bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.0.band_transformer.self_attn.in_proj_weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.0.band_transformer.self_attn.out_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.band_transformer.self_attn.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.0.time_transformer.attn.proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.time_transformer.attn.proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.0.time_transformer.attn.qkv.bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.0.time_transformer.attn.qkv.weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.0.time_transformer.ffn.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.0.time_transformer.ffn.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.0.time_transformer.ffn.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.time_transformer.ffn.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.0.time_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.time_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.time_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.0.time_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.backward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.forward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.1.freq_mamba.norm.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.freq_mamba.norm.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.freq_mamba.output_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.freq_mamba.output_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.1.time_mamba.forward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.1.time_mamba.norm.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.time_mamba.norm.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.time_mamba.output_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.1.time_mamba.output_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.2.band_transformer.linear1.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.2.band_transformer.linear1.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.2.band_transformer.linear2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.band_transformer.linear2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.2.band_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.band_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.band_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.band_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.band_transformer.self_attn.in_proj_bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.2.band_transformer.self_attn.in_proj_weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.2.band_transformer.self_attn.out_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.band_transformer.self_attn.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.2.time_transformer.attn.proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.time_transformer.attn.proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.2.time_transformer.attn.qkv.bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.2.time_transformer.attn.qkv.weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.2.time_transformer.ffn.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.2.time_transformer.ffn.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.2.time_transformer.ffn.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.time_transformer.ffn.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.2.time_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.time_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.time_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.2.time_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.backward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.forward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.3.freq_mamba.norm.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.freq_mamba.norm.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.freq_mamba.output_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.freq_mamba.output_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.3.time_mamba.forward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.3.time_mamba.norm.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.time_mamba.norm.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.time_mamba.output_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.3.time_mamba.output_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.4.band_transformer.linear1.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.4.band_transformer.linear1.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.4.band_transformer.linear2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.band_transformer.linear2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.4.band_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.band_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.band_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.band_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.band_transformer.self_attn.in_proj_bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.4.band_transformer.self_attn.in_proj_weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.4.band_transformer.self_attn.out_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.band_transformer.self_attn.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.4.time_transformer.attn.proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.time_transformer.attn.proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.4.time_transformer.attn.qkv.bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.4.time_transformer.attn.qkv.weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.4.time_transformer.ffn.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.4.time_transformer.ffn.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.4.time_transformer.ffn.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.time_transformer.ffn.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.4.time_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.time_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.time_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.4.time_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.backward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.forward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.5.freq_mamba.norm.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.freq_mamba.norm.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.freq_mamba.output_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.freq_mamba.output_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.A_log": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    16
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.D": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.conv1d.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.conv1d.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    1,
+    4
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.dt_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.dt_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    32
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.in_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    1024
+   ]
+  },
+  "blocks.5.time_mamba.forward_blocks.x_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    64,
+    1024
+   ]
+  },
+  "blocks.5.time_mamba.norm.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.time_mamba.norm.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.time_mamba.output_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.5.time_mamba.output_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.6.band_transformer.linear1.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.6.band_transformer.linear1.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.6.band_transformer.linear2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.band_transformer.linear2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.6.band_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.band_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.band_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.band_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.band_transformer.self_attn.in_proj_bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.6.band_transformer.self_attn.in_proj_weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.6.band_transformer.self_attn.out_proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.band_transformer.self_attn.out_proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.6.time_transformer.attn.proj.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.time_transformer.attn.proj.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "blocks.6.time_transformer.attn.qkv.bias": {
+   "dtype": "F32",
+   "shape": [
+    1536
+   ]
+  },
+  "blocks.6.time_transformer.attn.qkv.weight": {
+   "dtype": "F32",
+   "shape": [
+    1536,
+    512
+   ]
+  },
+  "blocks.6.time_transformer.ffn.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    2048
+   ]
+  },
+  "blocks.6.time_transformer.ffn.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    2048,
+    512
+   ]
+  },
+  "blocks.6.time_transformer.ffn.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.time_transformer.ffn.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2048
+   ]
+  },
+  "blocks.6.time_transformer.norm1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.time_transformer.norm1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.time_transformer.norm2.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "blocks.6.time_transformer.norm2.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.condition.bias": {
+   "dtype": "F32",
+   "shape": [
+    1024
+   ]
+  },
+  "denoise_decoder.condition.weight": {
+   "dtype": "F32",
+   "shape": [
+    1024,
+    2
+   ]
+  },
+  "denoise_decoder.heads.0.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.0.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.0.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.0.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.0.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.0.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.1.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.1.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.1.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.1.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.1.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.1.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.10.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.10.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.10.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.10.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.10.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    12
+   ]
+  },
+  "denoise_decoder.heads.10.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    12,
+    512
+   ]
+  },
+  "denoise_decoder.heads.11.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.11.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.11.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.11.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.11.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.11.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.12.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.12.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.12.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.12.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.12.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.12.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.13.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.13.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.13.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.13.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.13.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.13.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.14.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.14.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.14.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.14.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.14.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.14.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.15.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.15.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.15.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.15.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.15.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.15.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.16.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.16.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.16.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.16.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.16.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.16.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.17.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.17.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.17.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.17.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.17.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.17.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.18.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.18.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.18.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.18.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.18.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.18.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.19.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.19.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.19.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.19.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.19.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.19.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.2.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.2.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.2.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.2.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.2.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.2.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.20.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.20.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.20.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.20.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.20.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.20.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.21.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.21.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.21.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.21.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.21.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    44
+   ]
+  },
+  "denoise_decoder.heads.21.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    44,
+    512
+   ]
+  },
+  "denoise_decoder.heads.22.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.22.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.22.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.22.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.22.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    28
+   ]
+  },
+  "denoise_decoder.heads.22.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    28,
+    512
+   ]
+  },
+  "denoise_decoder.heads.23.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.23.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.23.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.23.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.23.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.23.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.24.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.24.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.24.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.24.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.24.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.24.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.25.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.25.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.25.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.25.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.25.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.25.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.26.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.26.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.26.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.26.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.26.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.26.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.27.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.27.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.27.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.27.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.27.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.27.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.28.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.28.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.28.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.28.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.28.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.28.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.29.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.29.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.29.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.29.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.29.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.29.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.3.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.3.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.3.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.3.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.3.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.3.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.30.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.30.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.30.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.30.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.30.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    84
+   ]
+  },
+  "denoise_decoder.heads.30.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    84,
+    512
+   ]
+  },
+  "denoise_decoder.heads.31.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.31.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.31.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.31.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.31.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "denoise_decoder.heads.31.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    8,
+    512
+   ]
+  },
+  "denoise_decoder.heads.32.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.32.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.32.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.32.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.32.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.32.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.33.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.33.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.33.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.33.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.33.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.33.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.34.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.34.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.34.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.34.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.34.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.34.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.35.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.35.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.35.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.35.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.35.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.35.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.36.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.36.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.36.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.36.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.36.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.36.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.37.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.37.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.37.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.37.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.37.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.37.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.38.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.38.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.38.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.38.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.38.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    172
+   ]
+  },
+  "denoise_decoder.heads.38.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    172,
+    512
+   ]
+  },
+  "denoise_decoder.heads.39.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.39.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.39.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.39.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.39.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    164
+   ]
+  },
+  "denoise_decoder.heads.39.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    164,
+    512
+   ]
+  },
+  "denoise_decoder.heads.4.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.4.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.4.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.4.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.4.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.4.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.40.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.40.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.40.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.40.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.40.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    340
+   ]
+  },
+  "denoise_decoder.heads.40.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    340,
+    512
+   ]
+  },
+  "denoise_decoder.heads.41.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.41.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.41.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.41.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.41.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    340
+   ]
+  },
+  "denoise_decoder.heads.41.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    340,
+    512
+   ]
+  },
+  "denoise_decoder.heads.42.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.42.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.42.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.42.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.42.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    340
+   ]
+  },
+  "denoise_decoder.heads.42.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    340,
+    512
+   ]
+  },
+  "denoise_decoder.heads.43.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.43.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.43.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.43.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.43.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    340
+   ]
+  },
+  "denoise_decoder.heads.43.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    340,
+    512
+   ]
+  },
+  "denoise_decoder.heads.44.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.44.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.44.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.44.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.44.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    4
+   ]
+  },
+  "denoise_decoder.heads.44.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    4,
+    512
+   ]
+  },
+  "denoise_decoder.heads.45.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.45.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.45.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.45.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.45.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    4
+   ]
+  },
+  "denoise_decoder.heads.45.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    4,
+    512
+   ]
+  },
+  "denoise_decoder.heads.5.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.5.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.5.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.5.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.5.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.5.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.6.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.6.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.6.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.6.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.6.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.6.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.7.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.7.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.7.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.7.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.7.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.7.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.8.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.8.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.8.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.8.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.8.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.8.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "denoise_decoder.heads.9.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.9.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.9.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "denoise_decoder.heads.9.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    512
+   ]
+  },
+  "denoise_decoder.heads.9.3.bias": {
+   "dtype": "F32",
+   "shape": [
+    16
+   ]
+  },
+  "denoise_decoder.heads.9.3.weight": {
+   "dtype": "F32",
+   "shape": [
+    16,
+    512
+   ]
+  },
+  "encoders.0.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.0.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.0.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.0.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.1.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.1.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.1.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.1.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.10.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    6
+   ]
+  },
+  "encoders.10.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    6
+   ]
+  },
+  "encoders.10.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.10.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    6
+   ]
+  },
+  "encoders.11.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.11.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.11.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.11.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.12.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.12.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.12.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.12.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.13.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.13.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.13.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.13.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.14.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.14.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.14.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.14.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.15.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.15.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.15.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.15.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.16.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.16.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.16.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.16.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.17.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.17.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.17.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.17.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.18.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.18.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.18.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.18.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.19.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.19.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.19.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.19.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.2.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.2.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.2.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.2.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.20.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.20.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.20.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.20.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.21.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.21.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    22
+   ]
+  },
+  "encoders.21.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.21.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    22
+   ]
+  },
+  "encoders.22.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    14
+   ]
+  },
+  "encoders.22.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    14
+   ]
+  },
+  "encoders.22.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.22.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    14
+   ]
+  },
+  "encoders.23.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.23.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.23.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.23.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.24.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.24.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.24.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.24.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.25.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.25.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.25.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.25.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.26.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.26.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.26.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.26.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.27.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.27.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.27.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.27.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.28.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.28.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.28.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.28.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.29.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.29.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.29.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.29.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.3.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.3.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.3.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.3.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.30.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.30.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    42
+   ]
+  },
+  "encoders.30.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.30.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    42
+   ]
+  },
+  "encoders.31.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    4
+   ]
+  },
+  "encoders.31.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    4
+   ]
+  },
+  "encoders.31.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.31.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    4
+   ]
+  },
+  "encoders.32.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.32.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.32.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.32.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.33.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.33.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.33.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.33.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.34.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.34.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.34.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.34.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.35.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.35.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.35.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.35.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.36.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.36.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.36.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.36.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.37.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.37.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.37.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.37.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.38.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.38.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    86
+   ]
+  },
+  "encoders.38.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.38.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    86
+   ]
+  },
+  "encoders.39.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    82
+   ]
+  },
+  "encoders.39.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    82
+   ]
+  },
+  "encoders.39.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.39.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    82
+   ]
+  },
+  "encoders.4.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.4.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.4.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.4.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.40.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.40.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.40.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.40.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    170
+   ]
+  },
+  "encoders.41.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.41.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.41.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.41.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    170
+   ]
+  },
+  "encoders.42.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.42.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.42.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.42.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    170
+   ]
+  },
+  "encoders.43.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.43.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    170
+   ]
+  },
+  "encoders.43.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.43.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    170
+   ]
+  },
+  "encoders.44.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    2
+   ]
+  },
+  "encoders.44.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    2
+   ]
+  },
+  "encoders.44.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.44.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2
+   ]
+  },
+  "encoders.45.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    2
+   ]
+  },
+  "encoders.45.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    2
+   ]
+  },
+  "encoders.45.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.45.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    2
+   ]
+  },
+  "encoders.5.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.5.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.5.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.5.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.6.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.6.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.6.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.6.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.7.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.7.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.7.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.7.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.8.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.8.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.8.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.8.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "encoders.9.0.bias": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.9.0.weight": {
+   "dtype": "F32",
+   "shape": [
+    8
+   ]
+  },
+  "encoders.9.1.bias": {
+   "dtype": "F32",
+   "shape": [
+    512
+   ]
+  },
+  "encoders.9.1.weight": {
+   "dtype": "F32",
+   "shape": [
+    512,
+    8
+   ]
+  },
+  "lookahead_embedding.weight": {
+   "dtype": "F32",
+   "shape": [
+    3,
+    512
+   ]
+  }
+ }
+}

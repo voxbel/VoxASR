@@ -1,0 +1,20 @@
+[package]
+description = "Mutation runs from a spec of hand-picked mutants, each naming its tests, for the dispatched Mutants workflow"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-mutants"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+libc = "0.2"
+quick-xml = { version = "0.42", features = ["serialize"] }
+serde = { workspace = true }
+serde_json = { workspace = true }

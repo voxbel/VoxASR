@@ -1,0 +1,51 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+────────────
+ Nextest run ID 8991ba20-7754-4fa3-a7e3-de41984be442 with nextest profile: mutants
+    Starting 3 tests across 2 binaries (5 tests and 1 binary skipped, including 1 binary via profile.default.default-filter)
+        SKIP [         ] (───) fixture tests::ignored
+        SKIP [         ] (───) fixture tests::panics_with_two_lines
+        SKIP [         ] (───) fixture tests::prints_sixty_lines_then_panics
+        SKIP [         ] (───) fixture::other other_fails
+        SKIP [         ] (───) fixture::other other_passes
+       START [         ] (1/3) fixture tests::sleeps_past_the_slow_timeout
+             command: /work/fixture/target/debug/deps/fixture-692b557e4de8d194 --exact tests::sleeps_past_the_slow_timeout --nocapture
+       START [         ] (1/3) fixture tests::asserts_equal
+             command: /work/fixture/target/debug/deps/fixture-692b557e4de8d194 --exact tests::asserts_equal --nocapture
+       START [         ] (1/3) fixture tests::passes
+             command: /work/fixture/target/debug/deps/fixture-692b557e4de8d194 --exact tests::passes --nocapture
+        PASS [   0.003s] (1/3) fixture tests::passes
+        FAIL [   0.003s] (2/3) fixture tests::asserts_equal
+  stdout ───
+
+    running 1 test
+    test tests::asserts_equal ... FAILED
+
+    failures:
+
+    failures:
+        tests::asserts_equal
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'tests::asserts_equal' (2233043) panicked at src/lib.rs:16:9:
+    assertion `left == right` failed: the sum of 1 and 1
+      left: 2
+     right: 3
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  Cancelling due to signal: 1 test still running
+     SIGTERM [   0.630s] (3/3) fixture tests::sleeps_past_the_slow_timeout
+  stdout ───
+
+    running 1 test
+
+    (test aborted with signal 15: SIGTERM)
+
+────────────
+     Summary [   0.630s] 3 tests run: 1 passed, 2 failed, 5 skipped
+        FAIL [   0.003s] (2/3) fixture tests::asserts_equal
+     SIGTERM [   0.630s] (3/3) fixture tests::sleeps_past_the_slow_timeout
+error: test run failed
+exit 100

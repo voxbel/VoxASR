@@ -1,0 +1,8 @@
+include = ['**/*.toml']
+
+# taplo does not honour .gitignore.
+exclude = ['target/**']
+
+[formatting]
+reorder_arrays = true
+reorder_keys = true

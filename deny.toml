@@ -1,0 +1,19 @@
+[graph]
+all-features = true
+targets = ["x86_64-unknown-linux-gnu"]
+
+[advisories]
+ignore = []
+
+[licenses]
+allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0"]
+# foldhash alone, which voxasr-riva's build pulls in through prost-build, petgraph and hashbrown 0.15.
+exceptions = [{ allow = ["Zlib"], crate = "foldhash" }]
+
+[bans]
+allow-wildcard-paths = true
+wildcards = "deny"
+
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"

@@ -1,0 +1,3482 @@
+{
+ "sets": [
+  "en_us",
+  "de_de",
+  "es_419",
+  "fr_fr",
+  "ja_jp",
+  "cmn_hans_cn"
+ ],
+ "encodings": [
+  "linear16",
+  "mulaw"
+ ],
+ "samples": 144,
+ "seed": 0,
+ "lookaheads": {
+  "80": [
+   {
+    "id": "10597813815011301513.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 97
+   },
+   {
+    "id": "8091644035324618810.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 98
+   },
+   {
+    "id": "4749248313097377688.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 28
+   },
+   {
+    "id": "14245615845811955760.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 158
+   },
+   {
+    "id": "3332233487399089563.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6119070842754110164.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 49
+   },
+   {
+    "id": "10805693277239677928.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 61
+   },
+   {
+    "id": "10765076284259209003.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "17270674669408072104.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 67
+   },
+   {
+    "id": "15167778129793436086.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 144
+   },
+   {
+    "id": "6055213138267211441.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "5498038997689553356.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "14457772613577527611.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 33
+   },
+   {
+    "id": "10796058897134434902.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "5484291758150903027.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 40
+   },
+   {
+    "id": "180913665597546887.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "11583932545860905235.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 84
+   },
+   {
+    "id": "15167778129793436086.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "16514625503507012676.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "5944471566482596415.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 38
+   },
+   {
+    "id": "13708313266857391848.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 67
+   },
+   {
+    "id": "7383904139424536248.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 74
+   },
+   {
+    "id": "17581818460988395551.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 76
+   },
+   {
+    "id": "9914600671714805470.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 47
+   },
+   {
+    "id": "17364159518879893808.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 189
+   },
+   {
+    "id": "15905591774565487385.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "9609447064783528948.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 57
+   },
+   {
+    "id": "16755525349336284127.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 25
+   },
+   {
+    "id": "16702135486657455880.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 71
+   },
+   {
+    "id": "17446011300903821472.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 40
+   },
+   {
+    "id": "11632580606791205541.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 123
+   },
+   {
+    "id": "13334552934540396066.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 88
+   },
+   {
+    "id": "18292662840378574222.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 176
+   },
+   {
+    "id": "10128878214126221959.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "369755862116494177.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 128
+   },
+   {
+    "id": "14430855327496652040.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "9398254091277484173.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 89
+   },
+   {
+    "id": "3238004056252441011.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "15433505237286331429.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 70
+   },
+   {
+    "id": "9770255659381941830.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "6053377806943370019.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 174
+   },
+   {
+    "id": "7146016300570749740.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 49
+   },
+   {
+    "id": "1116340783720088115.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 235
+   },
+   {
+    "id": "4681637981934807169.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 32
+   },
+   {
+    "id": "4969588225803295933.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 123
+   },
+   {
+    "id": "8965643825804834678.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 53
+   },
+   {
+    "id": "13083614965194579323.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 33
+   },
+   {
+    "id": "16280924677917249430.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 80
+   },
+   {
+    "id": "9081102035492015869.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 86
+   },
+   {
+    "id": "6137297087342451829.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 76
+   },
+   {
+    "id": "220042098717601930.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 136
+   },
+   {
+    "id": "111947773227459462.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 118
+   },
+   {
+    "id": "16570363743667261750.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 48
+   },
+   {
+    "id": "2459373080311590043.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 74
+   },
+   {
+    "id": "16255658476875547265.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "563233278035086965.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 72
+   },
+   {
+    "id": "8086652677028177022.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 70
+   },
+   {
+    "id": "13434181649028080555.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 87
+   },
+   {
+    "id": "7109939569267971011.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 110
+   },
+   {
+    "id": "14262524667189502772.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 71
+   },
+   {
+    "id": "17524909015882707773.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 88
+   },
+   {
+    "id": "1070402814562291484.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 52
+   },
+   {
+    "id": "9636595379511704367.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 71
+   },
+   {
+    "id": "12567461606544247708.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 35
+   },
+   {
+    "id": "7132442075161490391.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 67
+   },
+   {
+    "id": "7393156778919832142.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 82
+   },
+   {
+    "id": "5438367140196502608.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 75
+   },
+   {
+    "id": "5281001094807382967.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 179
+   },
+   {
+    "id": "2662885021183687116.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 76
+   },
+   {
+    "id": "16562239074110427696.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 21
+   },
+   {
+    "id": "15931608150451513857.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "15150653143988709365.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 54
+   },
+   {
+    "id": "2959978076134592004.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 50
+   },
+   {
+    "id": "8153042219177275173.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 35
+   },
+   {
+    "id": "13630599605931307319.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 42
+   },
+   {
+    "id": "9238703150285310547.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 90
+   },
+   {
+    "id": "10531118780197997906.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 96
+   },
+   {
+    "id": "14468638584426924317.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 41
+   },
+   {
+    "id": "16779044087085422178.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "8490912182550858562.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 85
+   },
+   {
+    "id": "15459558341100981231.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 40
+   },
+   {
+    "id": "14486082280920343717.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 59
+   },
+   {
+    "id": "4005455978503346234.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 83
+   },
+   {
+    "id": "16673043640681952203.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 102
+   },
+   {
+    "id": "5995873528696276166.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 38
+   },
+   {
+    "id": "17340315164505628698.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 39
+   },
+   {
+    "id": "13960926483805890602.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 75
+   },
+   {
+    "id": "10245663879872870443.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 38
+   },
+   {
+    "id": "10531118780197997906.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 35
+   },
+   {
+    "id": "11047984561907279790.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 82
+   },
+   {
+    "id": "11562112963864972357.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 111
+   },
+   {
+    "id": "5404319582598438880.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 80
+   },
+   {
+    "id": "14577168266742294147.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 73
+   },
+   {
+    "id": "18023634078201558357.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "8685376275061251487.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 141
+   },
+   {
+    "id": "9922043154072513318.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 112
+   },
+   {
+    "id": "5421858612317249507.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "17926442008321115107.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 51
+   },
+   {
+    "id": "14801900248421532919.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "6099935713845251756.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 46
+   },
+   {
+    "id": "10411584430488337925.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 121
+   },
+   {
+    "id": "4034426420903415450.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 60
+   },
+   {
+    "id": "9232203793584663158.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 41
+   },
+   {
+    "id": "6875874110695847275.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 80
+   },
+   {
+    "id": "17595107070656151202.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 74
+   },
+   {
+    "id": "17582713205684457884.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 70
+   },
+   {
+    "id": "9795347537155097587.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 63
+   },
+   {
+    "id": "7745153616801711072.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 124
+   },
+   {
+    "id": "16466301104228161090.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "16626033026082560289.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 91
+   },
+   {
+    "id": "15172477312929495452.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 58
+   },
+   {
+    "id": "10339149383603832153.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 51
+   },
+   {
+    "id": "1286876112474128683.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 219
+   },
+   {
+    "id": "17189964188920976857.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 52
+   },
+   {
+    "id": "887319630625143301.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 41
+   },
+   {
+    "id": "6216354975722870041.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 36
+   },
+   {
+    "id": "2174355903231001034.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 73
+   },
+   {
+    "id": "16448962721935153585.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "4094665828851158897.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 28
+   },
+   {
+    "id": "4397065085315975118.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "2760170909075095964.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 72
+   },
+   {
+    "id": "2426636562676444667.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 175
+   },
+   {
+    "id": "13452153356803873218.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "959241549022507230.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 76
+   },
+   {
+    "id": "17186958464997250258.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 34
+   },
+   {
+    "id": "5188430079637912831.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 132
+   },
+   {
+    "id": "282724074277049133.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 110
+   },
+   {
+    "id": "13719601250695601702.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "8882064931020870249.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "6079646756628120162.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "6108274060953069988.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "16659343639453779952.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 103
+   },
+   {
+    "id": "4975330064419819637.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 37
+   },
+   {
+    "id": "9230055675798464289.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 89
+   },
+   {
+    "id": "17079624522102661075.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 48
+   },
+   {
+    "id": "7308780453675439676.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 94
+   },
+   {
+    "id": "12816386155120039675.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 77
+   },
+   {
+    "id": "15564411723736095779.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 89
+   },
+   {
+    "id": "5408374684722597509.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "12189072010392057354.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "14430167694301716520.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 57
+   },
+   {
+    "id": "9879631183055776070.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 67
+   },
+   {
+    "id": "3661824848750986581.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 88
+   },
+   {
+    "id": "8647012674971109822.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 43
+   }
+  ],
+  "320": [
+   {
+    "id": "9588570094125729844.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 32
+   },
+   {
+    "id": "9487488453437322587.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "3793555683288256195.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 19
+   },
+   {
+    "id": "10305808618795196942.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 19
+   },
+   {
+    "id": "9222509738340872650.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "5892105493233215004.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "10408474834696432538.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "4421291307365212801.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 31
+   },
+   {
+    "id": "15171207303196664800.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "10597813815011301513.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "2253278833828478370.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "17176210379830195944.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6055213138267211441.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "277646268559846549.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "17176210379830195944.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "9297117099772693023.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "11735220390648370461.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "3639051488396204031.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "13189159353263517186.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 28
+   },
+   {
+    "id": "5371241514322200749.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 30
+   },
+   {
+    "id": "9783582591971624116.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 24
+   },
+   {
+    "id": "7383904139424536248.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 33
+   },
+   {
+    "id": "10805693277239677928.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 29
+   },
+   {
+    "id": "14457772613577527611.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 21
+   },
+   {
+    "id": "3849504584988437731.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 23
+   },
+   {
+    "id": "6083303207234295945.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "369755862116494177.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "5124052761784080223.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 53
+   },
+   {
+    "id": "14464276285996867678.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "16740995870441239732.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 24
+   },
+   {
+    "id": "519014423169901228.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 22
+   },
+   {
+    "id": "16120774924278085344.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 54
+   },
+   {
+    "id": "11778719780483153920.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 30
+   },
+   {
+    "id": "8518253370959632111.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 56
+   },
+   {
+    "id": "17534133849135487845.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "4441697950508215564.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "8552718329090582865.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "9522582877764183251.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 39
+   },
+   {
+    "id": "13827946325570331428.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 21
+   },
+   {
+    "id": "9835644362854829850.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "7379644843237828894.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "15905591774565487385.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "9398254091277484173.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "16636115396416208262.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 65
+   },
+   {
+    "id": "11546391711095741271.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 25
+   },
+   {
+    "id": "7516032315467685270.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 68
+   },
+   {
+    "id": "2938454100267942720.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "9245789639828018927.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 42
+   },
+   {
+    "id": "12028938552784024884.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "15544181682143128303.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 37
+   },
+   {
+    "id": "8534336503594732397.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 39
+   },
+   {
+    "id": "892663350397088590.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 36
+   },
+   {
+    "id": "9252652677402681634.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "1724592885233408615.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 29
+   },
+   {
+    "id": "15814922051148434685.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "3468893474974031379.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 31
+   },
+   {
+    "id": "1385457872612440565.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "12020727216089810958.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "9703951273890374418.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "4522346247754628358.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "5461789582116407577.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "13286125305730696248.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "14082366010199020302.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "8044525715286825415.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 40
+   },
+   {
+    "id": "5246160129614988372.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "10756847912699918473.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "3437792919625045417.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 24
+   },
+   {
+    "id": "13844047549578925383.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 28
+   },
+   {
+    "id": "7093639323041535461.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "17613551061358164142.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "5528085005832809411.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "9284354270242657513.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 17
+   },
+   {
+    "id": "14577168266742294147.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 24
+   },
+   {
+    "id": "9404088918981047258.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1480824487638829672.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "13960926483805890602.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 27
+   },
+   {
+    "id": "475129543623066238.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "10864361718248331558.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "17734542877779766065.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "12010543693370874574.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 24
+   },
+   {
+    "id": "16753127861770741393.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "9212787143273761793.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 30
+   },
+   {
+    "id": "8772738180808083935.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "14219660514272415806.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 24
+   },
+   {
+    "id": "14203199903136889342.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "17482928482979272921.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "2882989325382935751.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 25
+   },
+   {
+    "id": "12578790304113190442.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "1876538762958918838.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "16384573923631570950.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "16673043640681952203.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "3182604291245542197.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 25
+   },
+   {
+    "id": "15486459632428455015.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "15432127974322879562.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 28
+   },
+   {
+    "id": "17337206154280408983.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 28
+   },
+   {
+    "id": "5038198683958634729.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 30
+   },
+   {
+    "id": "4287043993020506426.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 34
+   },
+   {
+    "id": "8808737882667935317.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "12614469652355499886.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 43
+   },
+   {
+    "id": "12765349774115481707.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 26
+   },
+   {
+    "id": "15620211888949841875.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "4397065085315975118.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "10009621509886822059.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "11233616621376349119.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 47
+   },
+   {
+    "id": "9795347537155097587.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 57
+   },
+   {
+    "id": "12387010142585874308.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "865184200870173837.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 20
+   },
+   {
+    "id": "15416765319675700402.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "15172477312929495452.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "7627342719880580641.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 38
+   },
+   {
+    "id": "15643511728123484644.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "10920211949244193018.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 33
+   },
+   {
+    "id": "8808737882667935317.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 53
+   },
+   {
+    "id": "6390238109064655574.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 30
+   },
+   {
+    "id": "17588293045807566653.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "14782942399431716236.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 29
+   },
+   {
+    "id": "3595316415128310223.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "14172274359970479163.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 41
+   },
+   {
+    "id": "1103709099852339896.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "15486488750062642889.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "3739229465527074102.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "9122918174560216763.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "4414462404948197920.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "17911364963123053081.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 19
+   },
+   {
+    "id": "9383758983413054543.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6878418018231705016.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 23
+   },
+   {
+    "id": "7837075451675990468.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "16522991127345672964.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 38
+   },
+   {
+    "id": "13247325290718249390.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 24
+   },
+   {
+    "id": "12874255559718766812.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "12669688310041695222.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "12189072010392057354.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 37
+   },
+   {
+    "id": "10519077850963840950.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "8150522654140426706.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "16107758687422588857.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "2415256395770811854.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 25
+   },
+   {
+    "id": "2985604489327426578.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "16327214939467305858.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "15229817998350938339.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 32
+   },
+   {
+    "id": "12937051426246043118.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "51916229684645671.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "15721668902961576028.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 34
+   },
+   {
+    "id": "16344808851156693606.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "4005186142376721398.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 3
+   }
+  ],
+  "560": [
+   {
+    "id": "10885549230041454053.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "1894240377480073066.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "608005572552850776.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "12256847595142167900.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "8598451362355444056.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "15930913932833348139.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "12952903060751652532.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "4862855118616030373.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "3553772547707478752.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "15060892134492879801.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "16514625503507012676.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "6364199276782705566.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "4597829414184879457.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "7332032514362373587.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 21
+   },
+   {
+    "id": "11299064872096119812.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "1633914365440551917.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "7931741157330894890.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 22
+   },
+   {
+    "id": "13188441730885751421.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "14103207573366096931.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "7271183655525300794.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "14187645011903893773.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "10305808618795196942.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "4759598777756902999.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "12307759170163178109.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "7621474660303338553.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "12474103755132949055.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "13416209024459339640.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "14464692325699699874.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "9484602961322659631.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 46
+   },
+   {
+    "id": "15157582824062732431.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "16519083978564213765.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "3341256646219835432.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "798642978217757562.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "9488045806696432483.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "16406613982699896041.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "1108348186858654553.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "4748768678928183760.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "16559876690827763672.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "7572277587892349692.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "7824910998501694495.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "1713121230082815025.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "11591654290240883120.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "12604063188459532952.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "9168806669820613156.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "9414306464867431128.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "18421202339266792148.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "1515636421268838231.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "9771427191938615425.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "15696797503526678361.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5281209687843426725.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "763833088711544974.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "4522346247754628358.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "13416417947467783912.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "5246160129614988372.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "14412615736146428983.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "1435293523707829396.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2541757592169628141.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "17487947184792292312.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "11588863747163776837.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "15913333881289072687.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "9572379207870535002.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "17647442627713136515.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "5319887885770092037.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1385457872612440565.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1521011258400677733.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "2709586772537442969.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "12542262690303810433.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "761694387054262743.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "1348280729357499175.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "1070402814562291484.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "13694264896722266022.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "16515321832816575538.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "15686435383796110003.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "13960926483805890602.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "13008079281810088088.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "17610231428532111577.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "1584683602767248929.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "2056526465369607419.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "8188276442757973347.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "3549421442622071956.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "4145821595000192233.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "9257213566844957771.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "14203199903136889342.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "18066194175846028457.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "12010543693370874574.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "1078144379181625971.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "15503592543859035592.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "9577382764311883081.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "4518126815516693435.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "15686435383796110003.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 23
+   },
+   {
+    "id": "3182604291245542197.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "15229907204142985897.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 17
+   },
+   {
+    "id": "14219660514272415806.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 17
+   },
+   {
+    "id": "12551583146977488425.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "4714749299781775987.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "1718623772139428152.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "4089575142139411078.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "4781525126910759634.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "4295386676122656717.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "7382461951706957035.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "15304202345218163846.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "767827018177797841.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "11904723306022347440.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 24
+   },
+   {
+    "id": "13740690804303709739.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "8942640175181466228.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "4106357739623193881.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "15572381073439497139.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "9069214185354506935.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "4106357739623193881.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "9557034452828626866.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "7871910549845569206.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "11946010384058816161.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "5775759996937657751.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "9385416484061710512.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 29
+   },
+   {
+    "id": "16466301104228161090.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "6143641168326124979.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "2174355903231001034.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 31
+   },
+   {
+    "id": "4989015052854731743.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "3426488501371889532.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "5807545600113776668.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "7694019024049504210.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "15022450660532469109.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "3288843136304799039.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "15894616257670705478.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "668001483923108243.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "10323412965683910375.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "16924106960734655010.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "8850541607647532566.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 33
+   },
+   {
+    "id": "9630736905922398650.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "15498956202881691437.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "17290751770464017441.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "7870920901904388034.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "10399860241838146540.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "10149760684641961155.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "10291819997967779677.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "7308780453675439676.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "7870920901904388034.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "7486100454806109704.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "2415256395770811854.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "5921116203226261740.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "17186958464997250258.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "8882064931020870249.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1366745426988339540.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "8462371175358088591.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 11
+   }
+  ],
+  "1120": [
+   {
+    "id": "8263310139256169825.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "13772318551921062719.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6698602092091460070.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "380621939748022371.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "4061126165286017165.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "4175831345558885921.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "7931741157330894890.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "389121761350402334.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "4547743266503066629.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "7333859905385431862.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "180913665597546887.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "5613369741285388799.wav",
+    "set": "en_us",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "6037648224035961543.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "5206282066649368548.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "11800444469883449996.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "7333859905385431862.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "7197385702704991551.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "9004906597338237049.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "5892105493233215004.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "12399010469151765440.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "14372470203050390865.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "5546513999592253497.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "1200236179237667274.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "180913665597546887.wav",
+    "set": "en_us",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "565960794219828966.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "15121772986925519734.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "14868553751373986627.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "16314530429140174772.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "6695564314210736944.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1956593993505841234.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "149437509380665175.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "17604141291197573486.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "9464827973324300561.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "10495200964727225611.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "8757249010767794283.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "16742452965976059088.wav",
+    "set": "de_de",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "1956593993505841234.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "5808712047148356758.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "11621644388639991936.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "369755862116494177.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "16690638001387583627.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "13416209024459339640.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "7931048866433888663.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "18292662840378574222.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "3713434005762721229.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "4616468964486999290.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "11430501838753229097.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "15592451372589274459.wav",
+    "set": "de_de",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "8689878644313465474.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "14642894407196632397.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "16994510133031660238.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "11167213539262757946.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "8780837405502012584.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "4859874052408980092.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "3723404166347255786.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "4151236193246321517.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "220042098717601930.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "3468893474974031379.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "17487947184792292312.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "12016438559213882032.wav",
+    "set": "es_419",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "6927013055416209547.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "15696797503526678361.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "426962780691100501.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "12466283820246315564.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "4151236193246321517.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "2572372527541764304.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "13474293391889299943.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "6606392568479936561.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "8780837405502012584.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "11868566924303017851.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "10305846877561840904.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "12872201846763141698.wav",
+    "set": "es_419",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "1584683602767248929.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "622196158886216764.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "17785093099966849513.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "13120721376376584436.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "6365057058132908699.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "14708778463118355116.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "14806885850460296007.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "10198958753510138668.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "13034524130377276263.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "13036198272031553548.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "546107982963610662.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5785117027957887536.wav",
+    "set": "fr_fr",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "5992216071413521711.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "10864361718248331558.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "7710081235851472968.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "6786980018992157426.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2855863031679137277.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "13538435640201188365.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "17440545257122711014.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "3072550045953660856.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "16763421402142054720.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "4955856280346719922.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "18023634078201558357.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2959978076134592004.wav",
+    "set": "fr_fr",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "1878723774344093422.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "14844643323670520228.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "13205813217473836129.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "7852295945511659449.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "8589356000221302602.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "4558521390916256399.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "16543313051174382742.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "18146068393309246703.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "16440477891133697154.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "14997571596385525160.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "17468873847526062022.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "17467746604232614534.wav",
+    "set": "ja_jp",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "5737391341571244470.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "4226814697525824637.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "15774811822206384280.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "13024610670155213415.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "12949360631293623521.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "16238910072694290174.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "4989015052854731743.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "10867881014320783582.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "1361157751983575577.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "7745153616801711072.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "5775759996937657751.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "12765349774115481707.wav",
+    "set": "ja_jp",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "2450251971045780940.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "12592273636388083444.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "7691834147998484504.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "8859082462881183124.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "4947300457108942408.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "15773051360192141160.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "3263500030075038552.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "10323412965683910375.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "3342122492383264423.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "11904617084281258136.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "3907963604980165372.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "9924597220045791476.wav",
+    "set": "cmn_hans_cn",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "10878784572167100857.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "12076507467693612708.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "13113944748145296483.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "7038859693368829716.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "6495808913981910498.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "10564317445815190288.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "15186714544890313846.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "8080025604032770391.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "17079624522102661075.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "12291850276222250710.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "12271166592937959079.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "6087220448582073561.wav",
+    "set": "cmn_hans_cn",
+    "audio": "mulaw",
+    "window": 7
+   }
+  ]
+ }
+}

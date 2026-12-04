@@ -1,0 +1,18 @@
+[package]
+description = "VoxASR's audio input: G.711 and linear16 decoding, resampling to 16 kHz"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-audio"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+claxon = "0.4.3"
+thiserror.workspace = true

@@ -1,0 +1,10 @@
+FLEURS (c) 2022 Google: Alexis Conneau, Min Ma, Simran Khanuja, Yu Zhang,
+Vera Axelrod, Siddharth Dalmia, Jason Riesa, Clara Rivera and Ankur Bapna,
+licensed under the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/). Source:
+https://huggingface.co/datasets/google/fleurs at revision
+70bb2e84b976b7e960aa89f1c648e09c59f894dd.
+
+/opt/voxasr/calibration-audio holds the dev recordings of en_us, de_de, es_419,
+fr_fr, ja_jp and cmn_hans_cn that FP8 calibration reads, unchanged, as
+<configuration>/<file name>.wav.

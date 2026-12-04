@@ -1,0 +1,29 @@
+[package]
+description = "VoxASR's turn models on ONNX Runtime: Smart Turn v3.2, the engine's scorer, and Silero VAD v6.2.3, its voice detector"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-turn"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[features]
+# Against the released models, named by VOXASR_SMART_TURN and VOXASR_SILERO_VAD; run on the GPU machine, never in CI.
+gpu = []
+
+[dependencies]
+ort.workspace = true
+rayon.workspace = true
+realfft.workspace = true
+thiserror.workspace = true
+tracing = "0.1.44"
+voxasr-engine.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,34 @@
+[package]
+description = "VoxASR's model package: manifest, metadata and loader"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-model"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[features]
+# The synthetic release, the real names and shapes scaled down, for the server's tests on its
+# fake backend.
+fake = []
+# Tests on a built package and the kernel trial's parameters, on a GPU machine (tests/gpu.rs).
+gpu = []
+
+[dependencies]
+memmap2.workspace = true
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+unicode-general-category.workspace = true
+voxasr-engine.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true
+tempfile.workspace = true

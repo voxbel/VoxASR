@@ -1,0 +1,28 @@
+[package]
+description = "Riva's speech recognition API from its vendored protos: the messages, client and server"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-riva"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+test = false
+
+[lints]
+workspace = true
+
+[dependencies]
+prost = "0.14"
+tonic = { version = "0.14", default-features = false, features = ["codegen"] }
+tonic-prost = "0.14"
+
+[build-dependencies]
+protox = "0.10"
+tonic-prost-build = { version = "0.14", default-features = false }
+
+# The generated code uses these through include_proto!, where cargo shear does not look.
+[package.metadata.cargo-shear]
+ignored = ["prost", "tonic-prost"]

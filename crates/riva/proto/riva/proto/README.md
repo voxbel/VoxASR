@@ -1,0 +1,1 @@
+Riva's speech recognition protos, unchanged, from [nvidia-riva/common](https://github.com/nvidia-riva/common) at `268890b7286031a6d4950e34f7ce13ed0d4ce621`, under the MIT licence in [LICENSE](LICENSE). riva_asr.proto also carries Google LLC's copyright of 2019 under the Apache License 2.0, as its header says. The crate's `build.rs` generates their Rust.

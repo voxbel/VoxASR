@@ -1,0 +1,42 @@
+The isolator's runtime (src/isolator.rs, src/isolator/ and kernels/isolator.cu) ports the realtime network of
+Inworld's Voice Isolator package, inworld-voice-isolation 1.0.0 (the wheel
+inworld_voice_isolation-1.0.0-py3-none-any.whl, sha256
+0691e3a536f6f66dd32163355dd16324bfbe01a50c23fd3294df28b01ce3df0b), Apache License 2.0 (LICENSE beside this file):
+
+- src/isolator.rs band_edges, from voice_isolation/model.py, band_edges, unchanged.
+- src/isolator/weights.rs: the checkpoint's tensor names, from voice_isolation/model.py's modules
+  (VoiceIsolatorNetwork and the blocks it builds). Changed: the names and shapes are checked, not built, and the
+  weights are read as the runtime holds them (the products' in bf16).
+
+The repository's tools/isolator holds the runtime's checks against the package. capture.py replays its
+streaming._attend, streaming._scan, model.Mamba.forward and model._BandTransformer.forward step by step to record the
+tensors at each kernel boundary; variants.py's history() is the package's streaming._attend_lane with a store on
+each key and value it writes; reading.py and stream_compare.py compute in float64 NumPy what its model.py and
+streaming.py compute. Changed: capture.py puts a store on each key and value written and records the first lane's
+tensors.
+
+It reads the checkpoint denoiser_realtime.safetensors from inworld/voice-isolator at revision
+9b0285b3fe8403aa8e2f1dbb2165a80a4294c970; no weights are in this repository. The package's own NOTICE, as shipped
+in the wheel:
+
+Inworld Voice Isolator
+Copyright 2026 Inworld AI
+
+The model weights were trained on Inworld's first-party data, including data
+purchased from vendors under private terms, and on these third-party datasets:
+
+- VocalSet — CC BY 4.0, https://zenodo.org/records/1442513
+- IndicVoices-R — CC BY 4.0,
+  https://huggingface.co/datasets/ai4bharat/indicvoices_r
+- VCTK — ODC-By 1.0, https://datashare.ed.ac.uk/handle/10283/2119
+
+This product optionally downloads and uses, at runtime, third-party models and
+libraries that remain under their own licenses:
+
+- Mamba selective-scan kernels (mamba-ssm, causal-conv1d) — Apache-2.0,
+  https://github.com/state-spaces/mamba (optional [fast] extra; without it
+  the same scan runs in plain PyTorch).
+
+The golden parity fixtures include a modified LibriSpeech recording under
+CC BY 4.0; see tests/fixtures/README.md. They are not included in the Python
+package.

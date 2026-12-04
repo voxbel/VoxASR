@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: fmt + clippy
+    runs-on: arc-runner-set
+    timeout-minutes: 30
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: rustup components
+        run: rustup component add rustfmt clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+
+  test:
+    name: nextest
+    runs-on: arc-runner-set
+    timeout-minutes: 30
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install cargo-nextest (prebuilt binary)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+          # Binstall forwards `--locked` only to its `cargo install` fallback;
+          # cargo-nextest requires it when built from source.
+          cargo binstall --no-confirm --locked cargo-nextest
+      # voxasr-backend-ort's tests run on ONNX Runtime's CPU provider.
+      - name: Install ONNX Runtime 1.31.1 (CPU)
+        env:
+          WHEEL: onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_x86_64.whl
+          SHA256: 74a6a52994616c4d18b33db1e13c226333a70a6ba07480a5cab9c2a50dff1430
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/$WHEEL" "https://files.pythonhosted.org/packages/fc/0a/c887bcb84a9455b2723825381a77af38611a80f996f804e20fde5f671b63/$WHEEL"
+          echo "$SHA256  $RUNNER_TEMP/$WHEEL" | sha256sum -c -
+          python3 -I -m zipfile -e "$RUNNER_TEMP/$WHEEL" "$RUNNER_TEMP/ort"
+          echo "ORT_DYLIB_PATH=$RUNNER_TEMP/ort/onnxruntime/capi/libonnxruntime.so.1.31.1" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo nextest run
+        run: cargo nextest run --workspace --all-features --locked
+
+  conformance:
+    name: client conformance
+    runs-on: arc-runner-set
+    timeout-minutes: 30
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python and the pinned clients
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir -r tools/conformance/requirements.txt
+      - uses: Swatinem/rust-cache@v2
+      - name: Build voxasr with the fake backend
+        run: cargo build -p voxasr-server --features fake --locked
+      - name: Deepgram SDK, LiveKit and Pipecat against the server
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          VOXASR_BIN: target/debug/voxasr
+        run: '"$RUNNER_TEMP/venv/bin/python" -m pytest tools/conformance -p no:cacheprovider'
+
+  export:
+    name: export tools
+    runs-on: arc-runner-set
+    timeout-minutes: 15
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python and the package build's torch and onnx pins
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . tools/export/package.sh
+          pins() { echo "$NEMO_PINS" | tr ' ' '\n' | grep -E "^($1)=="; }
+          "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu $(pins torch)
+          "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir numpy==2.4.3 $(pins 'onnx|onnxruntime')
+      - name: unittest tools/export
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: '"$RUNNER_TEMP/venv/bin/python" -I -m unittest discover -s tools/export -p "test_*.py"'
+
+  fixtures:
+    name: fixture tools
+    runs-on: arc-runner-set
+    timeout-minutes: 10
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3 python3-numpy
+      - name: unittest tools/fixtures
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -I -m unittest discover -s tools/fixtures -p "test_*.py"
+
+  eot:
+    name: eot-bench tools
+    runs-on: arc-runner-set
+    timeout-minutes: 10
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python and the stream step's websockets pin
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-cache-dir $(grep -E '^websockets==' tools/eot/requirements.txt)
+      - name: unittest tools/eot
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: '"$RUNNER_TEMP/venv/bin/python" -I -m unittest discover -s tools/eot -p "test_*.py"'
+
+  hygiene:
+    name: taplo + shear + deny
+    runs-on: arc-runner-set
+    timeout-minutes: 30
+    container:
+      image: rust:1.91-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install hygiene tools (prebuilt binaries)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+          cargo binstall --no-confirm --locked taplo-cli cargo-shear cargo-deny
+      - uses: Swatinem/rust-cache@v2
+      - name: taplo (TOML formatting)
+        run: taplo format --check
+      - name: cargo shear (unused dependencies)
+        run: cargo shear
+      - name: cargo deny (advisories, licenses, bans, sources)
+        run: cargo deny check

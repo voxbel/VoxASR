@@ -1,0 +1,82 @@
+VoxASR
+Copyright 2026 The VoxASR Authors
+
+This product is licensed under the Apache License, Version 2.0 (LICENSE). It includes the third-party parts below,
+each under its own licence; each part's licence and notice live where named.
+
+Inworld Voice Isolator (inworld-voice-isolation 1.0.0), Apache License 2.0
+- crates/backend-cuda/src/isolator.rs, crates/backend-cuda/src/isolator/ and crates/backend-cuda/kernels/isolator.cu
+  port the realtime network of Inworld's Voice Isolator package; crates/backend-cuda/tests/fixtures/
+  isolator-realtime-header.json is the header of its realtime checkpoint (names, shapes and metadata; no weights).
+  Licence and notice: crates/backend-cuda/src/isolator/LICENSE and NOTICE.
+- tools/isolator/capture.py replays functions of the same package step by step, tools/isolator/variants.py adapts
+  its streaming._attend_lane, and tools/isolator/reading.py and stream_compare.py compute in float64 what its
+  model.py and streaming.py compute.
+  Licence and notice: crates/backend-cuda/src/isolator/LICENSE and NOTICE.
+
+NVIDIA NeMo 3.0.0 (github.com/NVIDIA-NeMo/Speech), Apache License 2.0, Copyright (c) 2025, NVIDIA CORPORATION
+- crates/engine/src/text.rs reproduces, in Rust, the cache-aware pipeline's text: ids_to_text_without_stripping
+  (inference/utils/pipeline_utils.py), BPEDecoder.group_tokens_into_segment (inference/utils/bpe_decoder.py),
+  StreamingTextProcessor.process_states_with_segment_boundaries (inference/streaming/text/text_processing.py),
+  TranscribeStepOutput.from_state (inference/pipelines/base_pipeline.py) and StreamingState.push_back_segment
+  (inference/streaming/state/state.py), all under nemo/collections/asr/.
+- crates/engine/src/features.rs reproduces the arithmetic of FilterbankFeatures in eval mode
+  (nemo/collections/asr/parts/preprocessing/features.py).
+- crates/engine/src/framing.rs zero-fills a stream's first window as CacheAwareStreamingAudioBuffer does
+  (nemo/collections/asr/parts/utils/streaming_utils.py).
+- crates/model/src/release.rs reproduces extract_punctuation_from_vocab (nemo/collections/asr/parts/utils/
+  tokenizer_utils.py) in `punctuation`, ConformerEncoder.setup_streaming_params (nemo/collections/asr/modules/
+  conformer_encoder.py) in `framed`, and RelPositionalEncoding's table (nemo/collections/asr/parts/submodules/
+  multi_head_attention.py) in `positions`.
+  Licence: the Apache License 2.0 text in LICENSE; NeMo carries no NOTICE file.
+
+librosa (github.com/librosa/librosa), ISC License, Copyright (c) 2013--2026, librosa development team
+- crates/model/src/release.rs `filterbank` ports, in Rust, librosa's filters.mel with norm="slaney" and its Slaney
+  mel scale (librosa/filters.py `mel`, librosa/core/convert.py `hz_to_mel`, `mel_to_hz`).
+  Licence: crates/model/licenses/librosa.LICENSE, librosa's LICENSE.md at release 1.0.1.
+
+LibriSpeech ASR corpus, Creative Commons Attribution 4.0 International
+- crates/backend-ort/tests/fixtures/librispeech/ holds four test-clean utterances, unchanged but for their format.
+  Attribution: crates/backend-ort/tests/fixtures/librispeech/README.md.
+- The container image carries the dev-clean and dev-other utterances FP8 calibration reads, unchanged, fetched
+  from OpenSLR at build (Dockerfile); this repository holds only their ids and SHA-256s.
+  Attribution: tools/image/licenses/librispeech.ATTRIBUTION, /opt/voxasr/licenses in the image.
+
+FLEURS (google/fleurs), Creative Commons Attribution 4.0 International
+- crates/backend-cuda/tests/fixtures/fleurs/ holds twelve test utterances, two from each of six configurations,
+  unchanged but for their format, with their raw transcriptions in clips.json.
+  Attribution: crates/backend-cuda/tests/fixtures/fleurs/README.md.
+- The container image carries the dev recordings FP8 calibration reads for a release with the language prompt,
+  unchanged, fetched from Hugging Face at build (Dockerfile); for those this repository holds only their file names
+  and SHA-256s.
+  Attribution: tools/image/licenses/fleurs.ATTRIBUTION, /opt/voxasr/licenses in the image.
+
+NVIDIA Riva protos (github.com/nvidia-riva/common), MIT License, Copyright (c) 2022 NVIDIA CORPORATION & AFFILIATES
+- crates/riva/proto/riva/proto/ holds riva_asr.proto, riva_audio.proto and riva_common.proto, unchanged.
+  riva_asr.proto also carries "Copyright 2019 Google LLC." under the Apache License 2.0.
+  Licence: crates/riva/proto/riva/proto/LICENSE (MIT); the Apache License 2.0 text in LICENSE.
+
+Hugging Face transformers (github.com/huggingface/transformers), Copyright The HuggingFace Inc. team, Apache License 2.0
+- crates/turn/src/features.rs reproduces, in Rust, WhisperFeatureExtractor's log-mel features on its numpy path
+  (audio_utils.spectrogram), with do_normalize.
+  Licence: the Apache License 2.0 text in LICENSE.
+
+Silero VAD (github.com/snakers4/silero-vad), MIT License, Copyright (c) 2020-present Silero Team
+- crates/turn/src/silero.rs and tools/fixtures/vad.py run the model as its OnnxWrapper does (512-sample frames, each
+  with the stream's last 64 samples in front, the recurrent state carried); crates/engine/src/voice.rs takes
+  speech from its probabilities with get_speech_timestamps's default thresholds and shortest speech.
+  Licence: tools/image/licenses/silero-vad.LICENSE.
+
+Models the container image fetches at build (Dockerfile), not held in this repository
+- Smart Turn v3.2 (pipecat-ai/smart-turn-v3), BSD 2-Clause: tools/image/licenses/smart-turn.LICENSE.
+- Silero VAD's model, MIT: tools/image/licenses/silero-vad.LICENSE.
+- Whisper Tiny's encoder, which Smart Turn is built on, MIT: tools/image/licenses/whisper.LICENSE.
+The image copies tools/image/licenses to /opt/voxasr/licenses.
+
+Libraries and headers the container image carries (Dockerfile), not held in this repository
+- ONNX Runtime GPU 1.31.1, MIT, from its wheel: /opt/voxasr/licenses/onnxruntime.LICENSE in the image, with its
+  third-party notices in onnxruntime.ThirdPartyNotices.txt there.
+- CUDA 13.4.3's cuda_fp16.h, cuda_bf16.h, cuda_fp8.h and cuda_fp8.hpp, distributable under the CUDA EULA's
+  Attachment A: /opt/voxasr/cuda-include in the image.
+The base image's /NGC-DL-CONTAINER-LICENSE holds NVIDIA's terms for the base image's contents, and NVIDIA's
+entrypoint prints them at every start.

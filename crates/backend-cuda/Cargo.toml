@@ -1,0 +1,36 @@
+[package]
+description = "VoxASR's own runtime: the FP8 encoder and greedy search as CUDA kernels, without ONNX Runtime or TensorRT"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-backend-cuda"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[features]
+# Tests on the card and the package; run on a GPU machine, never in CI.
+gpu = []
+
+[[bin]]
+name = "voxasr-cuda-check"
+required-features = ["gpu"]
+
+[dependencies]
+cudarc.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing = "0.1.44"
+voxasr-engine.workspace = true
+voxasr-model.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+voxasr-backend-ort.workspace = true
+voxasr-engine = { workspace = true, features = ["fake"] }

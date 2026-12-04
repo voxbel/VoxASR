@@ -1,0 +1,163 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+────────────
+ Nextest run ID 57193635-7a9d-43e4-ab6b-3e8f23e2c216 with nextest profile: mutants
+    Starting 7 tests across 2 binaries (1 test and 1 binary skipped, including 1 binary via profile.default.default-filter)
+        SKIP [         ] (───) fixture tests::ignored
+        FAIL [   0.003s] (1/7) fixture::other other_fails
+  stdout ───
+
+    running 1 test
+    test other_fails ... FAILED
+
+    failures:
+
+    failures:
+        other_fails
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'other_fails' (2204172) panicked at tests/other.rs:3:5:
+    two and two
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (2/7) fixture tests::asserts_equal
+  stdout ───
+
+    running 1 test
+    test tests::asserts_equal ... FAILED
+
+    failures:
+
+    failures:
+        tests::asserts_equal
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'tests::asserts_equal' (2204173) panicked at src/lib.rs:16:9:
+    assertion `left == right` failed: the sum of 1 and 1
+      left: 2
+     right: 3
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.004s] (3/7) fixture tests::passes
+        PASS [   0.004s] (4/7) fixture::other other_passes
+        FAIL [   0.004s] (5/7) fixture tests::panics_with_two_lines
+  stdout ───
+
+    running 1 test
+    test tests::panics_with_two_lines ... FAILED
+
+    failures:
+
+    failures:
+        tests::panics_with_two_lines
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'tests::panics_with_two_lines' (2204176) panicked at src/lib.rs:21:9:
+    the copy's lines differ
+    and this is the second line
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (6/7) fixture tests::prints_sixty_lines_then_panics
+  stdout ───
+
+    running 1 test
+    captured line 0
+    captured line 1
+    captured line 2
+    captured line 3
+    captured line 4
+    captured line 5
+    captured line 6
+    captured line 7
+    captured line 8
+    captured line 9
+    captured line 10
+    captured line 11
+    captured line 12
+    captured line 13
+    captured line 14
+    captured line 15
+    captured line 16
+    captured line 17
+    captured line 18
+    captured line 19
+    captured line 20
+    captured line 21
+    captured line 22
+    captured line 23
+    captured line 24
+    captured line 25
+    captured line 26
+    captured line 27
+    captured line 28
+    captured line 29
+    captured line 30
+    captured line 31
+    captured line 32
+    captured line 33
+    captured line 34
+    captured line 35
+    captured line 36
+    captured line 37
+    captured line 38
+    captured line 39
+    captured line 40
+    captured line 41
+    captured line 42
+    captured line 43
+    captured line 44
+    captured line 45
+    captured line 46
+    captured line 47
+    captured line 48
+    captured line 49
+    captured line 50
+    captured line 51
+    captured line 52
+    captured line 53
+    captured line 54
+    captured line 55
+    captured line 56
+    captured line 57
+    captured line 58
+    captured line 59
+    test tests::prints_sixty_lines_then_panics ... FAILED
+
+    failures:
+
+    failures:
+        tests::prints_sixty_lines_then_panics
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'tests::prints_sixty_lines_then_panics' (2204177) panicked at src/lib.rs:29:9:
+    after sixty lines
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        SLOW [>  1.000s] (───) fixture tests::sleeps_past_the_slow_timeout
+ TERMINATING [>  2.000s] (───) fixture tests::sleeps_past_the_slow_timeout
+     TIMEOUT [   2.004s] (7/7) fixture tests::sleeps_past_the_slow_timeout
+  stdout ───
+
+    running 1 test
+
+    (test timed out)
+
+────────────
+     Summary [   2.004s] 7 tests run: 2 passed, 4 failed, 1 timed out, 1 skipped
+        FAIL [   0.003s] (1/7) fixture::other other_fails
+        FAIL [   0.003s] (2/7) fixture tests::asserts_equal
+        FAIL [   0.004s] (5/7) fixture tests::panics_with_two_lines
+        FAIL [   0.004s] (6/7) fixture tests::prints_sixty_lines_then_panics
+     TIMEOUT [   2.004s] (7/7) fixture tests::sleeps_past_the_slow_timeout
+error: test run failed

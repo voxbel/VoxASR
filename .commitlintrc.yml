@@ -1,0 +1,26 @@
+# Conventional Commits config (checked by .github/workflows/commit-lint.yml).
+extends:
+  - "@commitlint/config-conventional"
+rules:
+  header-max-length: [2, always, 100]
+  # If a scope is given it must be one of these (a scope is not required).
+  scope-enum:
+    - 2
+    - always
+    - # crates, by the name after voxasr-
+      - audio
+      - backend-cuda
+      - backend-ort
+      - engine
+      - loadgen
+      - model
+      - mutants
+      - protocol
+      - riva
+      - server
+      - turn
+      # cross-cutting
+      - ci
+      - deps
+      - docs
+      - tools

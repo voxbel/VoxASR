@@ -1,0 +1,58 @@
+name: Commits
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint-commits:
+    name: Validate messages
+    runs-on: arc-runner-set
+    container:
+      image: commitlint/commitlint
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Mark repository as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Validate PR title or all commits
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NODE_PATH: /usr/local/lib/node_modules
+        run: |
+          set +e
+
+          echo "::group::Checking PR title"
+          echo "$PR_TITLE" | commitlint
+          title_status=$?
+          echo "::endgroup::"
+
+          if [ $title_status -eq 0 ]; then
+            echo "The PR title is a valid Conventional Commit."
+            exit 0
+          fi
+
+          echo "The PR title is not a valid Conventional Commit; checking every commit instead."
+
+          echo "::group::Checking commits ${BASE_SHA}..${HEAD_SHA}"
+          commitlint --from "$BASE_SHA" --to "$HEAD_SHA"
+          commits_status=$?
+          echo "::endgroup::"
+
+          if [ $commits_status -eq 0 ]; then
+            echo "Every commit in the PR is a valid Conventional Commit."
+            exit 0
+          fi
+
+          echo "Neither the PR title nor every commit is a valid Conventional Commit."
+          echo "Fix the PR title, or make every commit in the PR conventional."
+          exit 1

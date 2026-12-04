@@ -1,0 +1,24 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+────────────
+ Nextest run ID de4ea757-59fc-4d5b-81ee-8fdfb654ab59 with nextest profile: mutants
+    Starting 2 tests across 2 binaries (6 tests and 1 binary skipped, including 1 binary via profile.default.default-filter)
+        SKIP [         ] (───) fixture tests::asserts_equal
+        SKIP [         ] (───) fixture tests::ignored
+        SKIP [         ] (───) fixture tests::panics_with_two_lines
+        SKIP [         ] (───) fixture tests::prints_sixty_lines_then_panics
+        SKIP [         ] (───) fixture::other other_fails
+        SKIP [         ] (───) fixture::other other_passes
+        PASS [   0.003s] (1/2) fixture tests::passes
+  Cancelling due to signal: 1 test still running
+     SIGTERM [   0.636s] (2/2) fixture tests::sleeps_past_the_slow_timeout
+  stdout ───
+
+    running 1 test
+
+    (test aborted with signal 15: SIGTERM)
+
+────────────
+     Summary [   0.637s] 2 tests run: 1 passed, 1 failed, 6 skipped
+     SIGTERM [   0.636s] (2/2) fixture tests::sleeps_past_the_slow_timeout
+error: test run failed
+exit 100

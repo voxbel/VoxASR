@@ -1,0 +1,62 @@
+[package]
+description = "VoxASR's load generator and word error rate harness, speaking Deepgram's /v1/listen and Riva's gRPC StreamingRecognize"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-loadgen"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[[bin]]
+name = "voxasr-load"
+path = "src/main.rs"
+
+[[bin]]
+name = "voxasr-wer"
+path = "src/wer_main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22"
+clap = { version = "4.6", features = ["derive"] }
+futures-util = { version = "0.3.34", default-features = false, features = [
+  "sink",
+  "std",
+] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+serde = { workspace = true }
+serde_json.workspace = true
+tokio = { workspace = true, features = [
+  "macros",
+  "net",
+  "rt-multi-thread",
+  "time",
+] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = [
+  "handshake",
+] }
+tonic = { version = "0.14", default-features = false, features = ["channel"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+unicode-normalization = "0.1.26"
+voxasr-audio.workspace = true
+voxasr-backend-ort.workspace = true
+voxasr-engine.workspace = true
+voxasr-model.workspace = true
+voxasr-riva.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+# A paused clock and in-memory streams for tests/scripted.rs.
+tokio = { workspace = true, features = ["io-util", "test-util"] }
+# The fake Riva server of tests/riva*.rs.
+tonic = { version = "0.14", default-features = false, features = [
+  "router",
+  "server",
+] }
+voxasr-protocol.workspace = true
+voxasr-server = { workspace = true, features = ["fake"] }

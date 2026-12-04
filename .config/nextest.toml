@@ -1,0 +1,60 @@
+# A test past its slow period is reported; after three periods it is killed.
+# The gpu binary needs a real package and a device: it builds everywhere and
+# runs only with `--profile gpu`.
+[profile.default]
+default-filter = "not binary(gpu)"
+slow-timeout = { period = "60s", terminate-after = 3 }
+
+# crates/mutants' runs: the default profile's filter and slow timeout, which
+# a profile inherits, and the JUnit file the runner reads failures from.
+[profile.mutants.junit]
+path = "junit.xml"
+store-success-output = false
+
+[profile.gpu]
+default-filter = "binary(gpu)"
+slow-timeout = { period = "600s", terminate-after = 3 }
+# Each test process holds its own sessions on the one card, 4 to 5 GB at one
+# lookahead, so they cannot all run at once.
+test-threads = 8
+
+# Every lookahead loaded: the card to itself.
+[[profile.gpu.overrides]]
+filter = "test(=streams_of_every_lookahead_at_once_join_and_leave_and_match_each_alone)"
+threads-required = "num-test-threads"
+
+# Each asks for rows past the card and may take all of it while it does
+# (the group one has held 95,558 MiB on the RTX PRO 6000), or fills the room
+# it measures as free: the card to itself.
+[[profile.gpu.overrides]]
+filter = "test(=backend::rows_past_the_cards_memory_are_refused_within_seconds_and_the_card_still_runs) | test(=backend::groups::rows_past_the_cards_memory_name_the_group_whose_rows_set_their_size) | test(=backend::groups::the_weights_are_held_once_and_start_up_names_the_group_that_does_not_fit)"
+threads-required = "num-test-threads"
+
+# Sized from the card's free memory, which a test beside it takes: the card
+# to itself.
+[[profile.gpu.overrides]]
+filter = "test(=backend::a_backend_sized_from_the_card_times_a_curve_that_rises_with_the_rows)"
+threads-required = "num-test-threads"
+
+# Times on the card: the card to itself.
+[[profile.gpu.overrides]]
+filter = "test(=every_buckets_product_time_is_within_five_percent_of_the_heuristics_own_pick) | test(=the_searchs_first_timing_reads_the_own_pick_against_itself) | test(=backend::a_start_at_the_checks_fit_gets_past_the_slab_and_one_past_it_is_refused) | test(=probe_largest_allocation_against_free) | test(=probe_first_timing) | test(=backend::step_time_through_the_backend_at_184_and_200_rows) | test(/^backend::each_clip_/) | test(=row_ranges_within_five_percent_of_the_heuristic) | test(/^backend::probe_/) | test(=probe_position_clean_candidates)"
+threads-required = "num-test-threads"
+
+# The range table's search times every candidate at every bucket of the
+# 8-row grid: about 45 minutes on the RTX PRO 6000.
+[[profile.gpu.overrides]]
+filter = "test(=row_ranges_within_five_percent_of_the_heuristic)"
+slow-timeout = { period = "600s", terminate-after = 9 }
+
+# The three longest at four lookaheads outlast the profile's 30 minutes on an
+# L4: the position test 27 minutes there, the fp32 comparison 31 and the 5%
+# check 76, against 16, 11 and 19 on the RTX PRO 6000, in FP8; fp16 at 160 ms
+# adds a run to each.
+[[profile.gpu.overrides]]
+filter = "test(=a_streams_product_is_the_same_bytes_at_every_position) | test(/^backend::each_clip_/)"
+slow-timeout = { period = "600s", terminate-after = 12 }
+
+[[profile.gpu.overrides]]
+filter = "test(=every_buckets_product_time_is_within_five_percent_of_the_heuristics_own_pick)"
+slow-timeout = { period = "600s", terminate-after = 24 }

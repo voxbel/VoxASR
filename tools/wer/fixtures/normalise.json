@@ -1,0 +1,53 @@
+{
+ "normalise": [
+  {
+   "script": "Hindi: a precomposed nukta letter (U+095B), a virama (U+094D), a danda",
+   "text": "ज़रूर नमस्ते।",
+   "words": [
+    "ज़रूर",
+    "नमस्ते"
+   ]
+  },
+  {
+   "script": "Hindi: the model's spelling of the same word, base letter and U+093C",
+   "text": "ज़रूर",
+   "words": [
+    "ज़रूर"
+   ]
+  },
+  {
+   "script": "Thai: tone marks and a vowel mark",
+   "text": "น้ำ สวัสดี",
+   "words": [
+    "น้ำ",
+    "สวัสดี"
+   ]
+  },
+  {
+   "script": "Arabic: fatha and damma, a full stop",
+   "text": "كَتَبَ الولدُ.",
+   "words": [
+    "كَتَبَ",
+    "الولدُ"
+   ]
+  },
+  {
+   "script": "English, as before",
+   "text": "Don’t stop, 'Mr. Smith'!",
+   "words": [
+    "don't",
+    "stop",
+    "mr",
+    "smith"
+   ]
+  }
+ ],
+ "cer": {
+  "reference": "今日は良い天気です",
+  "hypothesis": "今日はいい天気でした",
+  "characters": 9,
+  "substitutions": 2,
+  "deletions": 0,
+  "insertions": 1
+ }
+}

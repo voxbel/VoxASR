@@ -1,0 +1,3094 @@
+{
+ "sets": [
+  "dev-clean",
+  "dev-other"
+ ],
+ "encodings": [
+  "linear16",
+  "mulaw"
+ ],
+ "samples": 128,
+ "seed": 0,
+ "lookaheads": {
+  "80": [
+   {
+    "id": "3081-166546-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "5536-43358-0010",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 34
+   },
+   {
+    "id": "652-129742-0014",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "5694-64038-0004",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "422-122949-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 81
+   },
+   {
+    "id": "3853-163249-0044",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6345-93306-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5536-43363-0001",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "422-122949-0026",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 38
+   },
+   {
+    "id": "1462-170142-0000",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 33
+   },
+   {
+    "id": "652-130726-0027",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 37
+   },
+   {
+    "id": "5338-284437-0001",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 38
+   },
+   {
+    "id": "251-118436-0012",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 94
+   },
+   {
+    "id": "8297-275154-0023",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "174-168635-0013",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 40
+   },
+   {
+    "id": "5338-284437-0025",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "2803-154328-0009",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 94
+   },
+   {
+    "id": "2277-149896-0023",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6345-93302-0019",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "777-126732-0029",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 40
+   },
+   {
+    "id": "1272-141231-0021",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 31
+   },
+   {
+    "id": "2078-142845-0050",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 69
+   },
+   {
+    "id": "6241-61943-0024",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 47
+   },
+   {
+    "id": "8297-275155-0008",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 32
+   },
+   {
+    "id": "2035-152373-0011",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "2277-149874-0002",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 57
+   },
+   {
+    "id": "251-137823-0010",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 25
+   },
+   {
+    "id": "422-122949-0023",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 71
+   },
+   {
+    "id": "3752-4944-0066",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 40
+   },
+   {
+    "id": "7850-73752-0017",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 61
+   },
+   {
+    "id": "2277-149897-0002",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 44
+   },
+   {
+    "id": "84-121123-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "6313-76958-0021",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 101
+   },
+   {
+    "id": "1673-143396-0000",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 66
+   },
+   {
+    "id": "5338-284437-0012",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 32
+   },
+   {
+    "id": "2428-83705-0022",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 43
+   },
+   {
+    "id": "2035-147961-0027",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "8842-302203-0011",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 68
+   },
+   {
+    "id": "1993-147964-0006",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 41
+   },
+   {
+    "id": "1272-141231-0007",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 35
+   },
+   {
+    "id": "2277-149896-0005",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 59
+   },
+   {
+    "id": "1462-170145-0015",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 24
+   },
+   {
+    "id": "7976-110124-0013",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 74
+   },
+   {
+    "id": "3000-15664-0035",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 43
+   },
+   {
+    "id": "3752-4944-0065",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 36
+   },
+   {
+    "id": "6295-64301-0025",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 70
+   },
+   {
+    "id": "1272-128104-0009",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 206
+   },
+   {
+    "id": "652-130726-0018",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 21
+   },
+   {
+    "id": "1919-142785-0063",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "3752-4944-0017",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 71
+   },
+   {
+    "id": "6241-66616-0007",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 35
+   },
+   {
+    "id": "2035-147961-0035",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "6313-66125-0003",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 36
+   },
+   {
+    "id": "5694-64029-0032",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2035-152373-0012",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 74
+   },
+   {
+    "id": "2086-149220-0047",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 23
+   },
+   {
+    "id": "251-118436-0006",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 49
+   },
+   {
+    "id": "5895-34622-0022",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 105
+   },
+   {
+    "id": "422-122949-0032",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "84-121550-0030",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 31
+   },
+   {
+    "id": "2086-149214-0000",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 91
+   },
+   {
+    "id": "1988-24833-0025",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "1919-142785-0030",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 44
+   },
+   {
+    "id": "2086-149220-0018",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 26
+   },
+   {
+    "id": "700-122867-0012",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 45
+   },
+   {
+    "id": "4323-55228-0009",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 41
+   },
+   {
+    "id": "4323-13259-0008",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "4570-14911-0003",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 42
+   },
+   {
+    "id": "7697-105815-0015",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 20
+   },
+   {
+    "id": "4515-11057-0020",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "4831-18525-0006",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 122
+   },
+   {
+    "id": "7641-96252-0015",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 41
+   },
+   {
+    "id": "1701-141760-0048",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 51
+   },
+   {
+    "id": "1686-142278-0000",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "3663-172528-0003",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 98
+   },
+   {
+    "id": "1701-141759-0023",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 34
+   },
+   {
+    "id": "3660-172182-0010",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2506-11278-0011",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 59
+   },
+   {
+    "id": "8173-294714-0046",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 60
+   },
+   {
+    "id": "1650-173552-0002",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 26
+   },
+   {
+    "id": "6455-66379-0012",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 19
+   },
+   {
+    "id": "4323-13259-0018",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 75
+   },
+   {
+    "id": "116-288048-0018",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "8288-274162-0044",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 83
+   },
+   {
+    "id": "6467-56885-0014",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "3660-172182-0012",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "1651-136854-0001",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 41
+   },
+   {
+    "id": "1650-167613-0012",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 56
+   },
+   {
+    "id": "3660-172183-0016",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "7641-96670-0020",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 19
+   },
+   {
+    "id": "8254-84205-0034",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 39
+   },
+   {
+    "id": "7697-105815-0050",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 75
+   },
+   {
+    "id": "1255-90413-0016",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 19
+   },
+   {
+    "id": "3660-172183-0014",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 57
+   },
+   {
+    "id": "4323-18416-0022",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "4572-112375-0006",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 188
+   },
+   {
+    "id": "4570-14911-0012",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 35
+   },
+   {
+    "id": "6123-59186-0023",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "7697-105815-0049",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 31
+   },
+   {
+    "id": "700-122868-0023",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "1686-142278-0024",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "700-122866-0010",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 23
+   },
+   {
+    "id": "8288-274162-0027",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "6123-59186-0024",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 34
+   },
+   {
+    "id": "4153-186222-0000",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "6841-88294-0020",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "1701-141760-0031",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 58
+   },
+   {
+    "id": "1686-142278-0011",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "4831-18525-0027",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "116-288045-0021",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 51
+   },
+   {
+    "id": "8288-274162-0015",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "700-122866-0036",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 53
+   },
+   {
+    "id": "4515-11057-0013",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "4153-186222-0020",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 45
+   },
+   {
+    "id": "5849-50873-0011",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 94
+   },
+   {
+    "id": "7601-101622-0002",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 58
+   },
+   {
+    "id": "6267-53049-0031",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 51
+   },
+   {
+    "id": "4323-18416-0028",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 26
+   },
+   {
+    "id": "3915-57461-0017",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "6467-97061-0001",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 72
+   },
+   {
+    "id": "1585-157660-0014",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 94
+   },
+   {
+    "id": "1630-73710-0018",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "4831-25894-0028",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 24
+   },
+   {
+    "id": "6455-67803-0017",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "3915-98647-0010",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1701-141760-0030",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "4515-11057-0102",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 26
+   },
+   {
+    "id": "4323-55228-0052",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 15
+   }
+  ],
+  "160": [
+   {
+    "id": "2035-147961-0019",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "6313-76958-0024",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "3752-4944-0024",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "5536-43359-0013",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2277-149897-0008",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "7850-286674-0015",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "3752-4944-0058",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "6345-64257-0015",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6313-66129-0013",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "652-129742-0002",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "2428-83705-0026",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "5895-34615-0013",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "6295-244435-0018",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "1272-141231-0019",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "3081-166546-0043",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "2035-147960-0016",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 30
+   },
+   {
+    "id": "3752-4943-0004",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 69
+   },
+   {
+    "id": "1673-143397-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 45
+   },
+   {
+    "id": "251-136532-0023",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 49
+   },
+   {
+    "id": "1673-143397-0010",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "5895-34622-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 37
+   },
+   {
+    "id": "5694-64029-0032",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6319-275224-0007",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "422-122949-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 103
+   },
+   {
+    "id": "6241-61946-0007",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 28
+   },
+   {
+    "id": "3081-166546-0078",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "3081-166546-0048",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "3536-23268-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "2428-83699-0021",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "1462-170138-0012",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 17
+   },
+   {
+    "id": "8297-275155-0002",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 18
+   },
+   {
+    "id": "3081-166546-0053",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "84-121123-0000",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "7976-110523-0011",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 53
+   },
+   {
+    "id": "2035-147961-0001",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "5338-284437-0001",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "1462-170142-0012",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 32
+   },
+   {
+    "id": "6345-93306-0013",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 52
+   },
+   {
+    "id": "3170-137482-0004",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "3081-166546-0060",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "2078-142845-0009",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "2035-147960-0014",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "1462-170145-0004",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "6319-275224-0001",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "2277-149897-0006",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "2412-153947-0004",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 46
+   },
+   {
+    "id": "251-118436-0015",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 30
+   },
+   {
+    "id": "84-121123-0017",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 45
+   },
+   {
+    "id": "6295-244435-0037",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "1993-147966-0002",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "1462-170142-0014",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "1462-170138-0008",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 34
+   },
+   {
+    "id": "1993-147149-0009",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 79
+   },
+   {
+    "id": "6241-66616-0015",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "1462-170138-0022",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 12
+   },
+   {
+    "id": "652-130737-0013",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 15
+   },
+   {
+    "id": "2412-153954-0003",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 27
+   },
+   {
+    "id": "6319-57405-0000",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 23
+   },
+   {
+    "id": "1919-142785-0012",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 29
+   },
+   {
+    "id": "2412-153947-0010",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 92
+   },
+   {
+    "id": "6241-61946-0019",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "1993-147149-0007",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 45
+   },
+   {
+    "id": "2412-153948-0006",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "777-126732-0078",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 13
+   },
+   {
+    "id": "8173-294714-0022",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "4153-186223-0006",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "2506-11278-0029",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6841-88294-0051",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "4323-18416-0018",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 55
+   },
+   {
+    "id": "3915-98647-0021",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 51
+   },
+   {
+    "id": "4323-55228-0036",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 49
+   },
+   {
+    "id": "1650-167613-0049",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 27
+   },
+   {
+    "id": "6123-59150-0000",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "7641-96670-0005",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 15
+   },
+   {
+    "id": "2506-169427-0003",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 80
+   },
+   {
+    "id": "1630-102884-0005",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 36
+   },
+   {
+    "id": "4831-29134-0013",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 26
+   },
+   {
+    "id": "1255-138279-0012",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "700-122867-0029",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "4515-11057-0066",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "1650-167613-0011",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "1686-142278-0050",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6467-56885-0006",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 86
+   },
+   {
+    "id": "1686-142278-0057",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 14
+   },
+   {
+    "id": "6455-67804-0035",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "700-122867-0013",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "5849-50873-0015",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "7697-245712-0018",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "4153-61735-0003",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 22
+   },
+   {
+    "id": "3660-172183-0007",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 25
+   },
+   {
+    "id": "6841-88294-0027",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "6267-53049-0014",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "7641-96670-0008",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 16
+   },
+   {
+    "id": "3660-6517-0007",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 43
+   },
+   {
+    "id": "116-288046-0007",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 28
+   },
+   {
+    "id": "6455-67803-0031",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "116-288047-0013",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "5543-27761-0046",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "8254-84205-0070",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "8254-84205-0052",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "8173-294714-0003",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "6467-94831-0019",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "3660-6517-0014",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "6123-59186-0035",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "1255-90407-0017",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "1651-136854-0030",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 82
+   },
+   {
+    "id": "5849-50963-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 17
+   },
+   {
+    "id": "1701-141760-0038",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 22
+   },
+   {
+    "id": "7697-245712-0019",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "6841-88294-0053",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 26
+   },
+   {
+    "id": "6455-67803-0008",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 28
+   },
+   {
+    "id": "1650-167613-0016",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "3915-98647-0011",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 29
+   },
+   {
+    "id": "1585-131718-0010",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "3915-57461-0018",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 46
+   },
+   {
+    "id": "7601-291468-0002",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 24
+   },
+   {
+    "id": "5849-50873-0019",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "4515-11057-0052",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "3663-172005-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "6267-53049-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "6841-88294-0042",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 18
+   },
+   {
+    "id": "7641-96252-0010",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "4572-64670-0014",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "6123-59150-0015",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 20
+   },
+   {
+    "id": "1650-167613-0023",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "1650-157641-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "4153-61735-0001",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "8254-115543-0015",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   }
+  ],
+  "560": [
+   {
+    "id": "84-121550-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "1673-143396-0014",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "6295-64301-0007",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "6241-66616-0015",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "1272-135031-0000",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "7850-281318-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "5338-284437-0001",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 13
+   },
+   {
+    "id": "3752-4944-0064",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2803-154328-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "2803-154328-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1919-142785-0048",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5694-64038-0024",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "1993-147964-0007",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "5694-64038-0019",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "2803-154328-0007",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "2086-149220-0031",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "6313-66125-0001",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "2078-142845-0020",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6313-66129-0029",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "3170-137482-0038",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 21
+   },
+   {
+    "id": "1919-142785-0017",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "1919-142785-0018",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "3000-15664-0012",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "7976-105575-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "8842-304647-0008",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "2277-149897-0020",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "3081-166546-0046",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "6241-61943-0015",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "251-136532-0007",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "7850-281318-0008",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "1988-147956-0028",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "2277-149896-0023",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "1988-147956-0003",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "2086-149214-0004",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "6345-93302-0006",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "2803-154328-0002",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2277-149897-0020",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "1988-24833-0016",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "1673-143397-0012",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "1272-128104-0014",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2277-149896-0032",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 9
+   },
+   {
+    "id": "2277-149897-0009",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "84-121123-0020",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "2277-149874-0003",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 10
+   },
+   {
+    "id": "2086-149220-0046",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2428-83699-0024",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "8842-302196-0011",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "3536-8226-0029",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "1462-170142-0025",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "5694-64029-0023",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "3081-166546-0010",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "5338-284437-0020",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "3081-166546-0066",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "3081-166546-0064",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "2428-83699-0035",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "6241-61946-0023",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "8297-275154-0013",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "5895-34629-0024",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "3576-138058-0004",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 23
+   },
+   {
+    "id": "174-168635-0011",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2902-9008-0013",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "2803-154328-0005",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "1462-170142-0037",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "6241-66616-0009",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 19
+   },
+   {
+    "id": "4323-18416-0013",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1701-141759-0028",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6841-88294-0059",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "7601-175351-0016",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "1686-142278-0040",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 9
+   },
+   {
+    "id": "4153-186223-0016",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "5849-50873-0030",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "7697-105815-0037",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 11
+   },
+   {
+    "id": "700-122868-0037",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "7641-96684-0025",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5543-27761-0079",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6123-59150-0018",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "4831-25894-0025",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "6467-94831-0036",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "4515-11057-0093",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "116-288045-0004",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "116-288048-0004",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "4515-11057-0101",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "6841-88294-0055",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "700-122867-0026",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 7
+   },
+   {
+    "id": "1650-167613-0015",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "1651-136854-0003",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "4572-112375-0011",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1701-141759-0031",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 6
+   },
+   {
+    "id": "700-122868-0036",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "8254-84205-0031",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5849-50962-0019",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "6467-94831-0016",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "700-122867-0041",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "1701-141760-0016",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "4572-112383-0000",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "4323-18416-0015",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "1255-90407-0004",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "6455-67803-0029",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "5849-50873-0008",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "6841-88294-0002",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "1255-90413-0010",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "116-288045-0009",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "8254-84205-0016",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "4153-185072-0009",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "7697-105815-0052",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "3915-57461-0014",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "8254-115543-0030",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2506-11278-0018",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "1686-142278-0002",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 14
+   },
+   {
+    "id": "6123-59150-0044",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "6467-97061-0018",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 16
+   },
+   {
+    "id": "4515-11057-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "1650-173551-0002",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "4572-64670-0017",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "5543-27761-0069",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "1630-96099-0010",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "8173-294714-0023",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "700-122868-0014",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "7601-101619-0003",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 24
+   },
+   {
+    "id": "8254-115543-0025",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "4153-185072-0006",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "1630-141772-0020",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "4515-11057-0020",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "116-288045-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "5543-27761-0058",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 11
+   },
+   {
+    "id": "1650-173552-0008",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "6455-67803-0004",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "5849-50962-0021",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   }
+  ],
+  "1120": [
+   {
+    "id": "7976-105575-0013",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "2035-147961-0022",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5895-34629-0031",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1462-170142-0013",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "1272-141231-0000",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2277-149897-0014",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "7850-73752-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "3170-137482-0015",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "8297-275155-0000",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2277-149874-0003",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "6313-66125-0024",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "2277-149897-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 10
+   },
+   {
+    "id": "6241-61943-0001",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "2428-83699-0021",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "2412-153954-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "5895-34622-0008",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "6313-66125-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "8297-275156-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "2902-9008-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1272-128104-0002",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "3536-23268-0021",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 5
+   },
+   {
+    "id": "652-129742-0010",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "6295-64301-0032",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "2035-147961-0030",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "3853-163249-0018",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "251-137823-0005",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "8297-275155-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "174-84280-0012",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "8842-302201-0012",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "652-130726-0006",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "7850-286674-0014",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "2277-149874-0012",
+    "set": "dev-clean",
+    "audio": "linear16",
+    "window": 4
+   },
+   {
+    "id": "6313-66129-0034",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "5536-43358-0018",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "5895-34615-0009",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "251-136532-0010",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "84-121550-0025",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "7976-110124-0024",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "3853-163249-0011",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "6295-244435-0024",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "8842-302203-0005",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2412-153948-0010",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "3081-166546-0011",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2035-147960-0003",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "422-122949-0004",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "2035-147961-0040",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "2428-83705-0015",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "6313-66129-0032",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2277-149896-0023",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "2086-149220-0025",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "2412-153947-0016",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "6241-61943-0007",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2035-147961-0039",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "2803-154328-0013",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1993-147149-0026",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1272-141231-0016",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "2277-149874-0005",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "6241-66616-0008",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "5536-43359-0002",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "5338-24640-0000",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "3576-138058-0023",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "5895-34615-0021",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "3081-166546-0045",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "1673-143396-0008",
+    "set": "dev-clean",
+    "audio": "mulaw",
+    "window": 8
+   },
+   {
+    "id": "5849-50873-0029",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "3663-172528-0012",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "3663-172528-0025",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6267-65525-0056",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1701-141759-0017",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "7641-96252-0021",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "1701-141760-0010",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6467-94831-0008",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "5849-50873-0032",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "6123-59186-0015",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "700-122866-0031",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 8
+   },
+   {
+    "id": "1701-141760-0052",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "116-288048-0027",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "6455-67803-0013",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "8173-294714-0047",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5543-27761-0075",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "5849-50873-0034",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "6841-88294-0062",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "3915-57461-0029",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "4323-18416-0022",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "6123-59150-0009",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "4515-11057-0105",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 1
+   },
+   {
+    "id": "1650-167613-0020",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "7697-105815-0052",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "6841-88294-0028",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "8254-84205-0065",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "1650-167613-0041",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 12
+   },
+   {
+    "id": "6267-65525-0038",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "4153-186223-0008",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 2
+   },
+   {
+    "id": "1630-96099-0002",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 3
+   },
+   {
+    "id": "1255-90413-0014",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "4515-11057-0102",
+    "set": "dev-other",
+    "audio": "linear16",
+    "window": 0
+   },
+   {
+    "id": "5543-27761-0086",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1701-141760-0045",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "5543-27761-0090",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "3660-6517-0022",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "1701-141759-0007",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "700-122867-0017",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "1255-90413-0027",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "1255-90407-0025",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "1701-141759-0032",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "116-288048-0000",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "8254-84205-0062",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "8288-274162-0020",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "1255-90413-0015",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "3660-172182-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "6267-65525-0025",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "6455-67803-0025",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 3
+   },
+   {
+    "id": "6841-88294-0039",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "4572-112381-0000",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 5
+   },
+   {
+    "id": "4515-11057-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "2506-13150-0008",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "1686-142278-0001",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "4515-11057-0107",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "116-288048-0017",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "5543-27761-0023",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "6455-67804-0011",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 1
+   },
+   {
+    "id": "8254-84205-0005",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 6
+   },
+   {
+    "id": "2506-13150-0000",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   },
+   {
+    "id": "6267-65525-0041",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "6267-65525-0028",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 4
+   },
+   {
+    "id": "7697-105815-0001",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 0
+   },
+   {
+    "id": "1651-136854-0029",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 7
+   },
+   {
+    "id": "6841-88294-0053",
+    "set": "dev-other",
+    "audio": "mulaw",
+    "window": 2
+   }
+  ]
+ }
+}

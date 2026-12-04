@@ -1,0 +1,122 @@
+[
+  {
+    "id": "en_us-1660",
+    "configuration": "en_us",
+    "fleurs_id": 1660,
+    "file": "9327483361259434782.wav",
+    "language": "en-US",
+    "gender": "FEMALE",
+    "samples": 184320,
+    "text": "Romanticism had a large element of cultural determinism, drawn from writers such as Goethe, Fichte, and Schlegel."
+  },
+  {
+    "id": "en_us-1661",
+    "configuration": "en_us",
+    "fleurs_id": 1661,
+    "file": "6917907748364342404.wav",
+    "language": "en-US",
+    "gender": "FEMALE",
+    "samples": 101760,
+    "text": "He did not set a figure for the cuts, saying they will be made based on China's economic output."
+  },
+  {
+    "id": "de_de-1660",
+    "configuration": "de_de",
+    "fleurs_id": 1660,
+    "file": "9365583498065468558.wav",
+    "language": "de-DE",
+    "gender": "MALE",
+    "samples": 211200,
+    "text": "Die Romantik hatte ein starkes, kulturell deterministisches Element, das sich aus Schriftstellern wie Goethe, Fichte und Schlegel schöpfte."
+  },
+  {
+    "id": "de_de-1661",
+    "configuration": "de_de",
+    "fleurs_id": 1661,
+    "file": "1344636249392808118.wav",
+    "language": "de-DE",
+    "gender": "MALE",
+    "samples": 106560,
+    "text": "Er nannte keine Zahl für die Kürzungen, sondern sagte, sie würden auf der Grundlage der Wirtschaftsleistung Chinas vorgenommen."
+  },
+  {
+    "id": "es_419-1660",
+    "configuration": "es_419",
+    "fleurs_id": 1660,
+    "file": "16910986247957294711.wav",
+    "language": "es-US",
+    "gender": "MALE",
+    "samples": 173760,
+    "text": "El elemento del determinismo cultural se encontraba muy presente en el romanticismo, según estudiosos como Goether, Fichte y Schlegel."
+  },
+  {
+    "id": "es_419-1661",
+    "configuration": "es_419",
+    "fleurs_id": 1661,
+    "file": "8647916550518529692.wav",
+    "language": "es-US",
+    "gender": "MALE",
+    "samples": 141120,
+    "text": "No mencionó una cifra para los recortes y manifestó que se harán en base a la producción económica de China."
+  },
+  {
+    "id": "fr_fr-1660",
+    "configuration": "fr_fr",
+    "fleurs_id": 1660,
+    "file": "4115181558875922783.wav",
+    "language": "fr-FR",
+    "gender": "FEMALE",
+    "samples": 125760,
+    "text": "Le romantisme présentait un important élément de déterminisme culturel, tiré d'écrivains tels que Goethe, Fichte et Schlegel."
+  },
+  {
+    "id": "fr_fr-1661",
+    "configuration": "fr_fr",
+    "fleurs_id": 1661,
+    "file": "15379055304038386900.wav",
+    "language": "fr-FR",
+    "gender": "MALE",
+    "samples": 168960,
+    "text": "Il n'a pas chiffré ces réductions, disant qu'elles seront basées sur la production économique chinoise."
+  },
+  {
+    "id": "ja_jp-1662",
+    "configuration": "ja_jp",
+    "fleurs_id": 1662,
+    "file": "6732754190479120499.wav",
+    "language": "ja-JP",
+    "gender": "MALE",
+    "samples": 192960,
+    "text": "合金とは、基本的には2種類以上の金属の混合物です。周期表に載っているたくさんの元素を思い出してください。"
+  },
+  {
+    "id": "ja_jp-1664",
+    "configuration": "ja_jp",
+    "fleurs_id": 1664,
+    "file": "2965661211789265837.wav",
+    "language": "ja-JP",
+    "gender": "MALE",
+    "samples": 165120,
+    "text": "乾いた粉を2つ合わせてくるくるとこね回し、清潔な濡れた手でぎゅっと握ります。"
+  },
+  {
+    "id": "cmn_hans_cn-1660",
+    "configuration": "cmn_hans_cn",
+    "fleurs_id": 1660,
+    "file": "7976743456431177516.wav",
+    "language": "zh-CN",
+    "gender": "MALE",
+    "samples": 182400,
+    "text": "浪漫主义具有很强的文化决定论色彩。这源于歌德、费希特和施莱格尔等作家。"
+  },
+  {
+    "id": "cmn_hans_cn-1661",
+    "configuration": "cmn_hans_cn",
+    "fleurs_id": 1661,
+    "file": "1868048601472473390.wav",
+    "language": "zh-CN",
+    "gender": "MALE",
+    "samples": 207360,
+    "text": "他没有设定削减数额，只是表示将根据中国的经济产出来决定数额。"
+  }
+]

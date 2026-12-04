@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="2" skipped="0" failures="1" errors="0" uuid="de4ea757-59fc-4d5b-81ee-8fdfb654ab59" timestamp="2026-11-29T12:55:00.642+00:00" time="0.637">
+    <testsuite name="fixture" tests="2" skipped="0" errors="0" failures="1">
+        <testcase name="tests::passes" classname="fixture" timestamp="2026-11-29T12:55:00.642+00:00" time="0.003"/>
+        <testcase name="tests::sleeps_past_the_slow_timeout" classname="fixture" timestamp="2026-11-29T12:55:00.642+00:00" time="0.636">
+            <failure message="process aborted with signal 15 (SIGTERM)" type="test abort">process aborted with signal 15 (SIGTERM)</failure>
+            <system-out>
+running 1 test
+</system-out>
+            <system-err></system-err>
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="nextest-run" tests="3" skipped="0" failures="2" errors="0" uuid="cbda31af-4106-4bb0-9e31-b095bc88ba1b" timestamp="2026-11-29T13:56:09.268+00:00" time="0.004">
+    <testsuite name="fixture" tests="3" skipped="0" errors="0" failures="2">
+        <testcase name="tests::passes" classname="fixture" timestamp="2026-11-29T13:56:09.268+00:00" time="0.003"/>
+        <testcase name="tests::aborts" classname="fixture" timestamp="2026-11-29T13:56:09.268+00:00" time="0.003">
+            <failure message="process aborted with signal 6 (SIGABRT)" type="test abort">process aborted with signal 6 (SIGABRT)</failure>
+            <system-out>
+running 1 test
+</system-out>
+            <system-err></system-err>
+        </testcase>
+        <testcase name="tests::panics_with_no_message" classname="fixture" timestamp="2026-11-29T13:56:09.268+00:00" time="0.003">
+            <failure message="thread &apos;tests::panics_with_no_message&apos; (2386306) panicked at src/lib.rs:14:9" type="test failure with exit code 101">thread &apos;tests::panics_with_no_message&apos; (2386306) panicked at src/lib.rs:14:9:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace</failure>
+            <system-out>
+running 1 test
+test tests::panics_with_no_message ... FAILED
+
+failures:
+
+failures:
+    tests::panics_with_no_message
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+</system-out>
+            <system-err>
+thread &apos;tests::panics_with_no_message&apos; (2386306) panicked at src/lib.rs:14:9:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</system-err>
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,0 +1,25 @@
+[package]
+description = "VoxASR's client protocols: wire types and the session state machines that map engine events onto them, without I/O"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-protocol"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22"
+form_urlencoded = "1.2"
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+voxasr-audio.workspace = true
+voxasr-engine.workspace = true
+voxasr-riva.workspace = true

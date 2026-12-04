@@ -1,0 +1,31 @@
+[package]
+description = "VoxASR's ONNX Runtime backend: the model on its CPU provider"
+edition.workspace = true
+license.workspace = true
+name = "voxasr-backend-ort"
+publish.workspace = true
+rust-version.workspace = true
+version = "0.1.0"
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true
+
+[features]
+# Parity against the real package; run on a GPU machine, never in CI.
+gpu = []
+
+[dependencies]
+ort.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing = "0.1.44"
+voxasr-engine.workspace = true
+voxasr-model.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+voxasr-engine = { workspace = true, features = ["fake"] }

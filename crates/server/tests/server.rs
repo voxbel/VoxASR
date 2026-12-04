@@ -3184,54 +3184,20 @@ async fn a_build_abandoned_at_the_default_bound_exits_within_5_s() {
     assert!(log.contains("start-up abandoned"), "{log}");
 }
 
-/// The engine's own thread: the first TID named "engine" handed out after the
-/// calling thread's, which is older than the engine. Any unnamed thread the
-/// engine starts takes its name, and a later TID. TIDs wrap at pid_max, and a
-/// listing of /proc/self/task can skip an entry while another task exits, so
-/// each TID handed out between the calling thread's and the first listed is
-/// looked up by its path.
-fn engine_tid() -> Option<u32> {
-    let named = |tid: u32| {
-        std::fs::read_to_string(format!("/proc/self/task/{tid}/comm"))
-            .is_ok_and(|comm| comm.trim() == "engine")
-    };
-    let me: u32 = std::fs::read_link("/proc/thread-self")
-        .unwrap()
-        .file_name()
-        .and_then(|n| n.to_str()?.parse().ok())
-        .unwrap();
-    let max: u32 = std::fs::read_to_string("/proc/sys/kernel/pid_max")
-        .unwrap()
-        .trim()
-        .parse()
-        .unwrap();
-    let after_me = |tid: u32| (tid + max - me) % max;
-    let listed = std::fs::read_dir("/proc/self/task")
-        .unwrap()
-        .filter_map(|e| e.ok()?.file_name().to_str()?.parse().ok())
-        .filter(|&tid| named(tid))
-        .min_by_key(|&tid| after_me(tid))?;
-    (1..after_me(listed))
-        .map(|k| (me + k) % max)
-        .find(|&tid| named(tid))
-        .or(Some(listed))
-}
-
 /// A stop that comes once start-up has ended, before `ready` has seen it,
-/// stops the engine it started.
+/// stops the engine it started: its backend, which holds the card, is dropped
+/// before the stop returns.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_once_start_up_has_ended_stops_the_engine() {
     let dir = tempfile::tempdir().unwrap();
     voxasr_server::fake::write_package(dir.path()).unwrap();
-    let starting = Server::bind(options(dir.path())).await.unwrap();
-    let t0 = std::time::Instant::now();
-    let engine = loop {
-        if let Some(tid) = engine_tid() {
-            break tid;
-        }
-        assert!(t0.elapsed() < Duration::from_secs(20), "no engine");
-        tokio::time::sleep(Duration::from_millis(5)).await;
+    let built = voxasr_server::fake::Warming::default();
+    let mut o = options(dir.path());
+    let Device::Fake(device) = &mut o.device else {
+        unreachable!("the tests' options run the fake")
     };
+    device.built = Some(built.clone());
+    let starting = Server::bind(o).await.unwrap();
     // The engine sets this after its last look at the stop, just before it says it runs.
     let t0 = std::time::Instant::now();
     loop {
@@ -3247,28 +3213,11 @@ async fn a_stop_once_start_up_has_ended_stops_the_engine() {
     }
     let stopped = starting.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, voxasr_server::Stopped::Clean);
-    let task = std::path::PathBuf::from(format!("/proc/self/task/{engine}"));
-    // A join returns once the thread's exit has woken it, after the kernel
-    // set PF_EXITING (0x4) in do_exit and before the /proc entry goes.
-    if let Ok(stat) = std::fs::read_to_string(task.join("stat")) {
-        let flags: u32 = stat
-            .rsplit(')')
-            .next()
-            .and_then(|f| f.split_whitespace().nth(6)?.parse().ok())
-            .unwrap();
-        assert!(
-            flags & 0x4 != 0,
-            "the engine's thread {engine} had not begun to exit when the stop returned"
-        );
-    }
-    let t0 = std::time::Instant::now();
-    while task.exists() {
-        assert!(
-            t0.elapsed() < Duration::from_secs(5),
-            "the engine's thread {engine} still runs after the stop"
-        );
-        tokio::time::sleep(Duration::from_millis(1)).await;
-    }
+    let calls = built.calls();
+    assert!(
+        calls.iter().any(|(what, _)| *what == "backend dropped"),
+        "the backend was not dropped when the stop returned: {calls:?}"
+    );
 }
 
 /// `Starting::stop`: a Ctrl-C from the start of start-up ends it, as a SIGTERM

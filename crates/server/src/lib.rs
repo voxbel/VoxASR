@@ -782,6 +782,15 @@ impl Served for CudaBackend {
 struct FakeServed(voxasr_engine::fake::Fake, FakeDevice);
 
 #[cfg(feature = "fake")]
+impl Drop for FakeServed {
+    fn drop(&mut self) {
+        if let Some(w) = &self.1.built {
+            w.record("backend dropped", &[]);
+        }
+    }
+}
+
+#[cfg(feature = "fake")]
 impl Backend for FakeServed {
     fn spec(&self) -> &voxasr_engine::backend::BackendSpec {
         self.0.spec()

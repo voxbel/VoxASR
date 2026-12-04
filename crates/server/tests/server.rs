@@ -3184,14 +3184,18 @@ async fn a_build_abandoned_at_the_default_bound_exits_within_5_s() {
     assert!(log.contains("start-up abandoned"), "{log}");
 }
 
-/// Threads named "engine" in this process: the engine's, and any unnamed
-/// thread started from it, which takes its name.
-fn engine_threads() -> usize {
+/// The engine's own thread: the lowest TID named "engine" in this process. Any
+/// unnamed thread it starts takes its name, and a later TID.
+fn engine_tid() -> Option<u32> {
     std::fs::read_dir("/proc/self/task")
         .unwrap()
-        .filter_map(|e| std::fs::read_to_string(e.ok()?.path().join("comm")).ok())
-        .filter(|c| c.trim() == "engine")
-        .count()
+        .filter_map(|e| {
+            let e = e.ok()?;
+            let tid = e.file_name().to_str()?.parse().ok()?;
+            let comm = std::fs::read_to_string(e.path().join("comm")).ok()?;
+            (comm.trim() == "engine").then_some(tid)
+        })
+        .min()
 }
 
 /// A stop that comes once start-up has ended, before `ready` has seen it,
@@ -3202,20 +3206,38 @@ async fn a_stop_once_start_up_has_ended_stops_the_engine() {
     voxasr_server::fake::write_package(dir.path()).unwrap();
     let starting = Server::bind(options(dir.path())).await.unwrap();
     let t0 = std::time::Instant::now();
-    while engine_threads() == 0 {
+    let engine = loop {
+        if let Some(tid) = engine_tid() {
+            break tid;
+        }
         assert!(t0.elapsed() < Duration::from_secs(20), "no engine");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    };
+    // The engine sets this after its last look at the stop, just before it says it runs.
+    let t0 = std::time::Instant::now();
+    loop {
+        let m = get(starting.addr(), "/metrics").await.map(|r| r.1);
+        if m.is_some_and(|m| m.contains(r#"voxasr_startup_seconds{phase="turn_models"}"#)) {
+            break;
+        }
+        assert!(
+            t0.elapsed() < Duration::from_secs(20),
+            "start-up did not end"
+        );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    // The fake's start-up ends well inside this.
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    let before = engine_threads();
     let stopped = starting.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, voxasr_server::Stopped::Clean);
-    assert_eq!(
-        engine_threads(),
-        before - 1,
-        "the engine's thread still runs after the stop"
-    );
+    // A join returns before the thread's /proc entry goes.
+    let task = std::path::PathBuf::from(format!("/proc/self/task/{engine}"));
+    let t0 = std::time::Instant::now();
+    while task.exists() {
+        assert!(
+            t0.elapsed() < Duration::from_secs(5),
+            "the engine's thread {engine} still runs after the stop"
+        );
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
 }
 
 /// `Starting::stop`: a Ctrl-C from the start of start-up ends it, as a SIGTERM

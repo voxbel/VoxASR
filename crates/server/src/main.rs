@@ -17,6 +17,7 @@ static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 #[command(
     name = "voxasr",
     version,
+    propagate_version = true,
     about = "Streaming speech recognition server"
 )]
 struct Cli {

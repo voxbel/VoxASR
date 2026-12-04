@@ -12,7 +12,7 @@ jobs:
   lint-commits:
     name: Validate messages
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     container:
       image: commitlint/commitlint:21.2.3@sha256:33f225c84111a38ebac0c81fa21c488a79709b8a8e04056dfaaf4f80ef20be25
     steps:

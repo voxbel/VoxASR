@@ -1,4 +1,4 @@
-//! The `voxasr-mutants` binary the workflow's steps run: `merge` of a spec
+//! The `voxasr-mutants` binary: `merge` of a spec
 //! and two shards' reports, and its refusals.
 
 use std::fs;

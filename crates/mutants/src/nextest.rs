@@ -1,4 +1,4 @@
-//! The runner the workflow uses: `cargo nextest` under the `mutants` profile
+//! The runner a shard uses: `cargo nextest` under the `mutants` profile
 //! (`.config/nextest.toml`), each command in a session of its own, so a
 //! command that outlasts its limit is stopped with every test it started.
 //!

@@ -103,7 +103,7 @@ pub struct FakeDevice {
     /// The streams it is built for without `--max-streams`, where the cuda
     /// backend fits the card's memory.
     pub fit: usize,
-    /// Records its build, with its rows, among the turn models' warm-ups.
+    /// Records its build, with its rows, among the turn models' warm-ups, and its drop.
     pub built: Option<fake::Warming>,
 }
 

@@ -103,7 +103,7 @@ pub struct FakeDevice {
     /// The streams it is built for without `--max-streams`, where the cuda
     /// backend fits the card's memory.
     pub fit: usize,
-    /// Records its build, with its rows, among the turn models' warm-ups.
+    /// Records its build, with its rows, among the turn models' warm-ups, and its drop.
     pub built: Option<fake::Warming>,
 }
 
@@ -780,6 +780,15 @@ impl Served for CudaBackend {
 
 #[cfg(feature = "fake")]
 struct FakeServed(voxasr_engine::fake::Fake, FakeDevice);
+
+#[cfg(feature = "fake")]
+impl Drop for FakeServed {
+    fn drop(&mut self) {
+        if let Some(w) = &self.1.built {
+            w.record("backend dropped", &[]);
+        }
+    }
+}
 
 #[cfg(feature = "fake")]
 impl Backend for FakeServed {

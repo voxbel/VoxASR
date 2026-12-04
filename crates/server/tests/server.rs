@@ -3184,37 +3184,39 @@ async fn a_build_abandoned_at_the_default_bound_exits_within_5_s() {
     assert!(log.contains("start-up abandoned"), "{log}");
 }
 
-/// Threads named "engine" in this process: the engine's, and any unnamed
-/// thread started from it, which takes its name.
-fn engine_threads() -> usize {
-    std::fs::read_dir("/proc/self/task")
-        .unwrap()
-        .filter_map(|e| std::fs::read_to_string(e.ok()?.path().join("comm")).ok())
-        .filter(|c| c.trim() == "engine")
-        .count()
-}
-
 /// A stop that comes once start-up has ended, before `ready` has seen it,
-/// stops the engine it started.
+/// stops the engine it started: its backend, which holds the card, is dropped
+/// before the stop returns.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stop_once_start_up_has_ended_stops_the_engine() {
     let dir = tempfile::tempdir().unwrap();
     voxasr_server::fake::write_package(dir.path()).unwrap();
-    let starting = Server::bind(options(dir.path())).await.unwrap();
+    let built = voxasr_server::fake::Warming::default();
+    let mut o = options(dir.path());
+    let Device::Fake(device) = &mut o.device else {
+        unreachable!("the tests' options run the fake")
+    };
+    device.built = Some(built.clone());
+    let starting = Server::bind(o).await.unwrap();
+    // The engine sets this after its last look at the stop, just before it says it runs.
     let t0 = std::time::Instant::now();
-    while engine_threads() == 0 {
-        assert!(t0.elapsed() < Duration::from_secs(20), "no engine");
+    loop {
+        let m = get(starting.addr(), "/metrics").await.map(|r| r.1);
+        if m.is_some_and(|m| m.contains(r#"voxasr_startup_seconds{phase="turn_models"}"#)) {
+            break;
+        }
+        assert!(
+            t0.elapsed() < Duration::from_secs(20),
+            "start-up did not end"
+        );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    // The fake's start-up ends well inside this.
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    let before = engine_threads();
     let stopped = starting.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, voxasr_server::Stopped::Clean);
-    assert_eq!(
-        engine_threads(),
-        before - 1,
-        "the engine's thread still runs after the stop"
+    let calls = built.calls();
+    assert!(
+        calls.iter().any(|(what, _)| *what == "backend dropped"),
+        "the backend was not dropped when the stop returned: {calls:?}"
     );
 }
 

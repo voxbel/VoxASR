@@ -105,12 +105,20 @@ jobs:
             docker push "voxbel/voxasr:$tag"
           done
           docker logout
-          digest=$(docker image inspect -f '{{index .RepoDigests 0}}' "$ID")
-          if [[ $digest != voxbel/voxasr@sha256:* ]]; then
-            echo "no pushed digest for $ID: '$digest'"
+          # The containerd image store also lists the local name's digest, so pick the pushed repository's.
+          digests=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$ID")
+          digest=
+          for d in $digests; do
+            if [[ $d == voxbel/voxasr@sha256:* ]]; then
+              digest=${d#*@}
+              break
+            fi
+          done
+          if [ -z "$digest" ]; then
+            echo "no pushed digest for $ID: '$digests'"
             exit 1
           fi
-          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
   release:
     name: GitHub Release

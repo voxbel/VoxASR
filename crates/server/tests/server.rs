@@ -3237,8 +3237,20 @@ async fn a_stop_once_start_up_has_ended_stops_the_engine() {
     }
     let stopped = starting.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, voxasr_server::Stopped::Clean);
-    // A join returns before the thread's /proc entry goes.
     let task = std::path::PathBuf::from(format!("/proc/self/task/{engine}"));
+    // A join returns once the thread's exit has woken it, after the kernel
+    // set PF_EXITING (0x4) in do_exit and before the /proc entry goes.
+    if let Ok(stat) = std::fs::read_to_string(task.join("stat")) {
+        let flags: u32 = stat
+            .rsplit(')')
+            .next()
+            .and_then(|f| f.split_whitespace().nth(6)?.parse().ok())
+            .unwrap();
+        assert!(
+            flags & 0x4 != 0,
+            "the engine's thread {engine} had not begun to exit when the stop returned"
+        );
+    }
     let t0 = std::time::Instant::now();
     while task.exists() {
         assert!(

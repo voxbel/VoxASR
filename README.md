@@ -7,19 +7,20 @@ A high performance streaming ASR runtime for NVIDIA GPUs. It serves Deepgram, Op
 English, with Nemotron ASR Streaming:
 
 ```sh
-docker build -t voxasr .
-docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxasr \
+docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/voxasr \
   --model nvidia/nemotron-speech-streaming-en-0.6b
 ```
 
 32 locales across 28 languages, with Nemotron 3.5 ASR (leave out `--language` and the model detects the language):
 
 ```sh
-docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxasr \
+docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/voxasr \
   --model nvidia/nemotron-3.5-asr-streaming-0.6b --language de-DE
 ```
 
-The first start downloads the model from Hugging Face and prepares it for the card: about three minutes for the English model, which calibrates FP8, and about a minute for Nemotron 3.5 ASR. Later starts take about six seconds. The server is ready when `/ready` answers.
+`voxbel/voxasr` is the highest release; `voxbel/voxasr:X.Y.Z` stays on one release, and `voxbel/voxasr:X.Y` takes that line's patches. [Releases](https://github.com/voxbel/VoxASR/releases) lists them.
+
+The first start downloads the model from Hugging Face, lays out its weights, compiles its kernels for the card and, for the English model, calibrates FP8. It takes minutes, and later starts on the same cache take seconds; [start-up](docs/benchmarks.md#start-up) gives the times by card. The server is ready when `/ready` answers.
 
 ## Features
 

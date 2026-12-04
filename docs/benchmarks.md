@@ -120,6 +120,20 @@ The start log gives the count at start and `voxasr_tick_admits` the count after 
 
 ## Start-up
 
+The published image, `voxbel/voxasr:0.1.0`, on the RTX PRO 6000, measured 2026-12-04. Each model starts by name with the quick start's command, run with `-d`, into an empty named volume of its own, then again on that volume after a stop. Each start is timed from the command below to `/ready` answering, polled every 0.2 s. A first start downloads the model from Hugging Face over the network of the box, a GCP VM in europe-west2. Driver 580.178.04.
+
+| Model | First start | Restart |
+| --- | ---: | ---: |
+| `nvidia/nemotron-speech-streaming-en-0.6b`, calibrating FP8 at its first start | 169.8 s | 3.8 s |
+| `nvidia/nemotron-3.5-asr-streaming-0.6b`, `--language de-DE` | 57.6 s | 6.7 s |
+
+```sh
+docker volume create <volume>
+docker run -d --gpus all -p 8000:8000 -p 50051:50051 -v <volume>:/cache voxbel/voxasr:0.1.0 \
+  --model nvidia/nemotron-3.5-asr-streaming-0.6b --language de-DE
+until curl -fs http://127.0.0.1:8000/ready; do sleep 0.2; done
+```
+
 The package in FP8 on the RTX PRO 6000, `--max-streams 1024`, measured 2026-11-10: ready in 10.8 s at `--lookahead 160` and 15.8 s at `--lookahead 80,160,560,1120`. The most streams a server with all four lookaheads starts with, measured 2026-11-18; a start past it is refused, naming the lookahead group that does not fit:
 
 | Card | FP8 | fp16 |

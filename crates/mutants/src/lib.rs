@@ -1,6 +1,6 @@
-//! Mutation runs and targeted runs at a pushed commit, for the `Mutants`
-//! workflow (`.github/workflows/mutants.yml`): a spec lists the entries,
-//! each runner takes its share, and the shards' reports merge into one.
+//! Mutation runs and targeted runs at a pushed commit: a spec lists the
+//! entries, each runner takes its share, and the shards' reports merge into
+//! one.
 //!
 //! An entry with a change is a mutant: `old` replaced by `new` once in
 //! `path`, which the tests its `filter` selects must catch. An entry
@@ -94,7 +94,7 @@ impl Entry {
     }
 }
 
-/// The entries of a spec, as the workflow's input carries them: a JSON list.
+/// The entries of a spec: a JSON list.
 pub fn spec(json: &str) -> Result<Vec<Entry>, String> {
     let entries: Vec<Entry> =
         serde_json::from_str(json).map_err(|err| format!("the spec does not read: {err}"))?;
@@ -284,8 +284,7 @@ pub enum Ran {
     },
 }
 
-/// What runs the tests: `cargo nextest` in the workflow
-/// ([`nextest::Nextest`]).
+/// What runs the tests: `cargo nextest` ([`nextest::Nextest`]).
 pub trait Runner {
     /// Build the tests `tests` holds, and count those that would run.
     fn list(&mut self, tests: &Tests) -> Listed;

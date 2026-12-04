@@ -1,5 +1,5 @@
 [package]
-description = "Mutation runs from a spec of hand-picked mutants, each naming its tests, for the dispatched Mutants workflow"
+description = "Mutation runs from a spec of hand-picked mutants, each naming its tests, sharded across runners, their reports merged into one"
 edition.workspace = true
 license.workspace = true
 name = "voxasr-mutants"

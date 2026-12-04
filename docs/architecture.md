@@ -26,7 +26,7 @@ The server is Rust, in one workspace of crates. Each has one job:
 | `voxasr-riva` | Riva's messages, client and server, generated from its vendored protos | |
 | `voxasr-server` | The `voxasr` binary: `serve` and `calibrate`, HTTP, WebSocket and gRPC, the connect, the session loop, fetching, sizing, health, metrics and the drain | |
 | `voxasr-loadgen` | `voxasr-load` and `voxasr-wer`: the load generator and the word error rate harness | |
-| `voxasr-mutants` | Mutation runs from a spec, run by hand through the Mutants workflow | |
+| `voxasr-mutants` | Mutation runs from a spec of hand-picked mutants, sharded and merged | |
 
 `tools/` holds what runs off the serving path, in Python and shell: the package export, the NeMo reference fixtures, the cuda kernels' references, the word error rate sets and scoring, the end-of-turn benchmark, the client conformance suite and the image check.
 

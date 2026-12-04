@@ -2,7 +2,7 @@
 //! [--logs DIR] [--timeout-minutes M] [--toolchain T]` runs one shard's
 //! entries, writing the output of each run that did not pass to `--logs`;
 //! `voxasr-mutants merge --spec FILE --out FILE SHARD...` merges the shards'
-//! reports and prints the job summary.
+//! reports and prints a Markdown summary.
 
 use std::fs;
 use std::path::PathBuf;

@@ -577,7 +577,7 @@ pub fn merge(entries: &[Entry], shards: &[ShardReport]) -> Result<Vec<Report>, S
         .collect())
 }
 
-/// The merged reports as a job summary: a count of each outcome, each
+/// The merged reports as a Markdown summary: a count of each outcome, each
 /// shard's build and baseline times, then a row for each entry with its
 /// times and the tests that failed, each with its message's first line.
 pub fn summary(reports: &[Report], shards: &[ShardReport]) -> String {

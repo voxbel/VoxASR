@@ -146,12 +146,12 @@ fn a_pin_is_the_picks_bucket_in_rows_and_its_candidate() {
     );
 }
 
-/// WARN events' fields, as `name=value` lines.
-struct Warnings(Arc<Mutex<Vec<String>>>);
+/// Events' fields at one level, as `name=value` lines.
+struct Warnings(Arc<Mutex<Vec<String>>>, tracing::Level);
 
 impl tracing::Subscriber for Warnings {
     fn enabled(&self, m: &tracing::Metadata<'_>) -> bool {
-        *m.level() == tracing::Level::WARN
+        *m.level() == self.1
     }
     fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
         tracing::span::Id::from_u64(1)
@@ -174,9 +174,36 @@ impl tracing::Subscriber for Warnings {
 }
 
 fn warnings(f: impl FnOnce()) -> Vec<String> {
+    logged(tracing::Level::WARN, f)
+}
+
+fn logged(level: tracing::Level, f: impl FnOnce()) -> Vec<String> {
     let log = Arc::new(Mutex::new(Vec::new()));
-    tracing::subscriber::with_default(Warnings(log.clone()), f);
+    tracing::subscriber::with_default(Warnings(log.clone(), level), f);
     Arc::try_unwrap(log).unwrap().into_inner().unwrap()
+}
+
+/// A card, lookahead and precision the committed tables lack is logged at
+/// info, as what the server does, and nothing at warn; no table is taken.
+#[test]
+fn a_card_with_no_table_is_told_at_info_not_warn() {
+    let lookup = || {
+        assert!(looked_up("No Such Card", 120_000, 160, Precision::Fp8).is_none());
+    };
+    assert_eq!(warnings(lookup), Vec::<String>::new());
+    let info = logged(tracing::Level::INFO, lookup);
+    assert_eq!(info.len(), 1, "{info:#?}");
+    assert!(
+        info[0].contains("cuBLASLt's own pick") && info[0].contains("card=\"No Such Card\""),
+        "{info:#?}"
+    );
+    assert!(
+        Ranges::with(None)
+            .to_string()
+            .contains("cuBLASLt's own pick"),
+        "{}",
+        Ranges::with(None)
+    );
 }
 
 #[test]

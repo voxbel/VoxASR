@@ -592,3 +592,19 @@ fn a_lookahead_past_the_kernels_limit_behind_the_cache_is_refused() {
         "{e}"
     );
 }
+
+/// On a host with no CUDA driver library the card is not read, and the
+/// refusal says what to do: install the driver, or in a container run with
+/// `--gpus all` and the NVIDIA Container Toolkit.
+#[test]
+fn without_the_driver_library_the_refusal_names_the_remedies() {
+    let e = read_card(false, 0).unwrap_err().to_string();
+    for part in [
+        "no CUDA driver library (libcuda) on this host",
+        "install the NVIDIA driver",
+        "--gpus all",
+        "NVIDIA Container Toolkit",
+    ] {
+        assert!(e.contains(part), "{part:?} in {e:?}");
+    }
+}

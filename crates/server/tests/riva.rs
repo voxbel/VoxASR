@@ -1305,3 +1305,78 @@ async fn the_config_lists_the_lookaheads_times_the_full_locales() {
     assert_eq!(listed, want);
     server.drain().await;
 }
+
+/// The synthetic prompted release under `auto`, its fake writing `placed`:
+/// 16 to 18 are letters and 12 the tag `<de-DE>`.
+async fn start_tagged(placed: Vec<Option<i32>>) -> (Server, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    voxasr_model::synthetic::write_prompted(dir.path());
+    let mut o = options(dir.path());
+    o.precision = Some(voxasr_server::Precision::Fp16);
+    o.language = Some("auto".into());
+    let voxasr_server::Device::Fake(device) = &mut o.device else {
+        unreachable!("the tests' options run the fake")
+    };
+    device.script = Some(voxasr_engine::fake::Script::Placed(placed));
+    (Server::start(o).await.unwrap(), dir)
+}
+
+/// A streamed final reports the tag the model wrote in its utterance; the
+/// next utterance's, without one, reports none. A file reports the last tag
+/// written anywhere in it, here mid-file and none at its end.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_riva_final_reports_its_own_tag_and_a_file_the_last_in_it() {
+    let mut placed = vec![Some(16), Some(17), Some(12)];
+    placed.extend(std::iter::repeat_n(None, 40));
+    placed.push(Some(18));
+    placed.extend(std::iter::repeat_n(None, 60));
+    let (server, _dir) = start_tagged(placed).await;
+    let mut c = client(server.grpc_addr().unwrap()).await;
+    let pcm = tone_then_silence(4.0);
+    let got = stream(&mut c, config(|c| c.language_code = "auto".into()), &pcm)
+        .await
+        .unwrap();
+    let finals: Vec<_> = results(&got)
+        .into_iter()
+        .filter(|r| r.is_final && !r.alternatives[0].transcript.is_empty())
+        .map(|r| {
+            (
+                r.alternatives[0].transcript.clone(),
+                r.alternatives[0].language_code.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        finals,
+        [
+            ("efgh".to_owned(), vec!["de-DE".to_owned()]),
+            ("ij".to_owned(), vec![]),
+        ]
+    );
+    let r = c
+        .recognize(RecognizeRequest {
+            config: Some(RecognitionConfig {
+                encoding: AudioEncoding::LinearPcm.into(),
+                sample_rate_hertz: 16_000,
+                language_code: "auto".into(),
+                ..Default::default()
+            }),
+            audio: pcm,
+            id: None,
+        })
+        .await
+        .unwrap()
+        .into_inner();
+    let file: Vec<_> = r
+        .results
+        .iter()
+        .map(|r| {
+            (
+                r.alternatives[0].transcript.clone(),
+                r.alternatives[0].language_code.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(file, [("efghij".to_owned(), vec!["de-DE".to_owned()])]);
+    server.drain().await;
+}

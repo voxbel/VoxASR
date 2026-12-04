@@ -1236,3 +1236,46 @@ async fn an_update_inside_an_utterance_puts_it_under_auto_as_its_last_window_ran
     }
     server.drain().await;
 }
+
+/// Each commit under `auto` is an utterance: its completed event reports the
+/// tag the model wrote in it, and the next, without one, reports none.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_realtime_item_reports_its_own_tag_and_no_earlier_one() {
+    let dir = tempfile::tempdir().unwrap();
+    voxasr_model::synthetic::write_prompted(dir.path());
+    let mut o = options(dir.path());
+    o.precision = Some(Precision::Fp16);
+    // 16 to 18 are letters and 12 the tag `<de-DE>`; frames count from the
+    // stream's start, so 18 falls in the second commit's audio.
+    let mut placed = vec![Some(16), Some(17), Some(12)];
+    placed.extend(std::iter::repeat_n(None, 40));
+    placed.push(Some(18));
+    placed.extend(std::iter::repeat_n(None, 60));
+    let Device::Fake(device) = &mut o.device else {
+        unreachable!("the tests' options run the fake")
+    };
+    device.script = Some(voxasr_engine::fake::Script::Placed(placed));
+    let server = Server::start(o).await.unwrap();
+    let (mut ws, _) = connect(server.addr(), Q, &[]).await.unwrap();
+    assert_eq!(next(&mut ws).await["type"], "session.created");
+    send(&mut ws, language_update(Value::Null)).await;
+    assert_eq!(next(&mut ws).await["type"], "session.updated");
+    let first = committed(&mut ws).await;
+    append(&mut ws, &pcm24(2.0, 0.5)).await;
+    send(&mut ws, json!({"type": "input_audio_buffer.commit"})).await;
+    let second = until(
+        &mut ws,
+        "conversation.item.input_audio_transcription.completed",
+    )
+    .await
+    .pop()
+    .unwrap();
+    assert_eq!(
+        first.get("languages"),
+        Some(&json!([{"code": "de"}])),
+        "{first}"
+    );
+    assert_eq!(second.get("languages"), Some(&json!([])), "{second}");
+    ws.close(None).await.unwrap();
+    server.drain().await;
+}

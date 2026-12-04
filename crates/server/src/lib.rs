@@ -105,6 +105,8 @@ pub struct FakeDevice {
     pub fit: usize,
     /// Records its build, with its rows, among the turn models' warm-ups, and its drop.
     pub built: Option<fake::Warming>,
+    /// The tokens it writes, in place of the model's default script.
+    pub script: Option<voxasr_engine::fake::Script>,
 }
 
 #[cfg(feature = "fake")]
@@ -118,6 +120,7 @@ impl Default for FakeDevice {
             row_cost: Duration::ZERO,
             fit: 64,
             built: None,
+            script: None,
         }
     }
 }
@@ -2295,7 +2298,16 @@ async fn spawn_engine(
                         w.record("backend", &[rows]);
                     }
                     std::thread::sleep(device.build);
-                    match fake::served(&loaded, rows, max_span, &options.lookaheads) {
+                    let served =
+                        fake::served(&loaded, rows, max_span, &options.lookaheads).map(|b| {
+                            match &device.script {
+                                Some(s) => {
+                                    voxasr_engine::fake::Fake::new(b.spec().clone(), s.clone())
+                                }
+                                None => b,
+                            }
+                        });
+                    match served {
                         Ok(b) if stopping.load(Ordering::SeqCst) => dropped(b, tx),
                         Ok(b) => run(config, FakeServed(b, device.clone()), built, turns, &at, tx),
                         Err(e) => drop(tx.send(Err(e.into()))),

@@ -3287,3 +3287,91 @@ async fn a_sigterm_while_waiting_for_the_cache_lock_ends_start_up() {
     );
     drop(held);
 }
+
+/// The synthetic prompted release under `auto`, its fake writing `placed`,
+/// one token or none on each encoder frame: 16 to 18 are letters, 1 a word
+/// start and 12 the tag `<de-DE>` (`voxasr_model::synthetic::TAGS`).
+fn tagged_release(dir: &std::path::Path, placed: Vec<Option<i32>>) -> Options {
+    let mut o = prompted_release(dir);
+    let Device::Fake(device) = &mut o.device else {
+        unreachable!("the tests' options run the fake")
+    };
+    device.script = Some(voxasr_engine::fake::Script::Placed(placed));
+    o
+}
+
+/// `tokens` on consecutive frames, then `blanks` frames without one.
+fn then_blanks(tokens: &[i32], blanks: usize) -> Vec<Option<i32>> {
+    let mut placed: Vec<_> = tokens.iter().map(|&t| Some(t)).collect();
+    placed.extend(std::iter::repeat_n(None, blanks));
+    placed
+}
+
+/// `language=multi`'s Results with `is_final`: whether each ends speech, its
+/// transcript and its `languages`.
+async fn multi_finals(addr: SocketAddr) -> Vec<(bool, String, Value)> {
+    let (mut ws, _) = connect(
+        addr,
+        "encoding=linear16&sample_rate=16000&language=multi",
+        &[],
+        None,
+    )
+    .await
+    .unwrap();
+    let audio = encode(&tone_then_silence(16_000, 4.0), "linear16");
+    send_audio(&mut ws, &audio, audio.len() / 80).await;
+    text(&mut ws, r#"{"type":"CloseStream"}"#).await;
+    let (got, _) = until_close(&mut ws).await;
+    got.iter()
+        .filter(|v| kind(v) == "Results" && v["is_final"] == true && !transcript(v).is_empty())
+        .map(|v| {
+            (
+                v["speech_final"] == true,
+                transcript(v).to_owned(),
+                v["channel"]["alternatives"][0]["languages"].clone(),
+            )
+        })
+        .collect()
+}
+
+/// Under `language=multi` an utterance's final reports the tag the model
+/// wrote in it; the next utterance, without one, reports none.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deepgram_final_reports_its_own_utterances_tag_and_no_earlier_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut placed = then_blanks(&[16, 17, 12], 40);
+    placed.extend(then_blanks(&[18], 60));
+    let server = Server::start(tagged_release(dir.path(), placed))
+        .await
+        .unwrap();
+    let finals = multi_finals(server.addr()).await;
+    assert_eq!(
+        finals,
+        [
+            (true, "efgh".to_owned(), serde_json::json!(["de"])),
+            (true, "ij".to_owned(), Value::Null),
+        ]
+    );
+    server.drain().await;
+}
+
+/// A segment final reports no language; the utterance's final reports a tag
+/// the model wrote in a segment before it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_deepgram_segment_final_reports_none_and_its_utterances_final_the_tag_before_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut tokens = vec![16, 12];
+    tokens.extend([17; 20]);
+    tokens.extend([1, 18]);
+    let mut o = tagged_release(dir.path(), then_blanks(&tokens, 60));
+    o.segment = Duration::from_secs(1);
+    let server = Server::start(o).await.unwrap();
+    let finals = multi_finals(server.addr()).await;
+    let ends: Vec<_> = finals.iter().map(|(end, _, l)| (*end, l.clone())).collect();
+    assert_eq!(
+        ends,
+        [(false, Value::Null), (true, serde_json::json!(["de"]))],
+        "{finals:?}"
+    );
+    server.drain().await;
+}

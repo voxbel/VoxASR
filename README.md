@@ -18,8 +18,6 @@ docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/
   --model nvidia/nemotron-3.5-asr-streaming-0.6b --language de-DE
 ```
 
-`voxbel/voxasr` is the highest release; `voxbel/voxasr:X.Y.Z` stays on one release, and `voxbel/voxasr:X.Y` takes that line's patches. [Releases](https://github.com/voxbel/VoxASR/releases) lists them.
-
 The first start downloads the model from Hugging Face, lays out its weights, compiles its kernels for the card and, for the English model, calibrates FP8. It takes minutes, and later starts on the same cache take seconds; [start-up](docs/benchmarks.md#start-up) gives the times by card. The server is ready when `/ready` answers.
 
 ## Features

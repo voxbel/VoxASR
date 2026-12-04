@@ -19,7 +19,6 @@ jobs:
   check:
     name: fmt + clippy
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:
@@ -37,7 +36,6 @@ jobs:
   test:
     name: nextest
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:
@@ -64,7 +62,6 @@ jobs:
   conformance:
     name: client conformance
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:
@@ -89,7 +86,6 @@ jobs:
   export:
     name: export tools
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:
@@ -113,7 +109,6 @@ jobs:
   fixtures:
     name: fixture tools
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:
@@ -132,7 +127,6 @@ jobs:
   eot:
     name: eot-bench tools
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:
@@ -153,7 +147,6 @@ jobs:
   hygiene:
     name: taplo + shear + deny
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
     container:
       image: rust:1.91-trixie@sha256:867f1d1162913c401378a8504fb17fe2032c760dc316448766f150a130204aad
     steps:

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The release a pushed tag makes, or why it makes none:
+#
+#     tools/image/release.sh <tag> <commit> <main>
+#
+# <tag> is vX.Y.Z, digits only; <commit> is the tagged commit and <main> the commit main points at, which must contain
+# it. X.Y.Z must be voxasr-server's version, the one `voxasr --version` prints. Prints `version=X.Y.Z` and
+# `tags=X.Y.Z X.Y`, with `latest` added when X.Y.Z is the highest vX.Y.Z tag in the repository, so a patch to an older
+# line does not move it back. Run at the repository's top level, with its tags fetched.
+set -euo pipefail
+
+usage="usage: release.sh <tag> <commit> <main>"
+tag=${1:?$usage} commit=${2:?$usage} main=${3:?$usage}
+
+if [[ ! $tag =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+  echo "$tag is not vX.Y.Z" >&2
+  exit 1
+fi
+version=${tag#v}
+minor=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}
+
+if ! git merge-base --is-ancestor "$commit" "$main"; then
+  echo "$tag's commit $commit is not on main" >&2
+  exit 1
+fi
+
+crate=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' \
+  crates/server/Cargo.toml)
+if [ "$crate" != "$version" ]; then
+  echo "$tag is not voxasr-server's version, $crate" >&2
+  exit 1
+fi
+
+highest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+tags="$version $minor"
+if [ "$highest" = "$tag" ]; then
+  tags="$tags latest"
+fi
+echo "version=$version"
+echo "tags=$tags"

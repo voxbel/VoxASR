@@ -70,8 +70,10 @@ RUN mkdir /headers \
 
 FROM nvidia/cuda:13.4.3-cudnn-runtime-ubuntu24.04@sha256:534ea2e94fd17f053b4422d094f50a43a7e75a03240c4b89cbe9ad42085ec1c3
 ARG VERSION=dev
+ARG REVISION=
 LABEL org.opencontainers.image.title="voxasr" \
       org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.revision="$REVISION" \
       org.opencontainers.image.source="https://github.com/voxbel/VoxASR"
 RUN useradd --uid 10001 --create-home voxasr \
     && mkdir /cache \

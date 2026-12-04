@@ -78,5 +78,7 @@ Libraries and headers the container image carries (Dockerfile), not held in this
   third-party notices in onnxruntime.ThirdPartyNotices.txt there.
 - CUDA 13.4.3's cuda_fp16.h, cuda_bf16.h, cuda_fp8.h and cuda_fp8.hpp, distributable under the CUDA EULA's
   Attachment A: /opt/voxasr/cuda-include in the image.
-The base image's /NGC-DL-CONTAINER-LICENSE holds NVIDIA's terms for the base image's contents, and NVIDIA's
-entrypoint prints them at every start.
+The base image's /NGC-DL-CONTAINER-LICENSE, the NVIDIA Deep Learning Container License
+(https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license), holds NVIDIA's terms for the base image's
+contents, among them NVIDIA's CUDA and cuDNN from the nvidia/cuda base image, and NVIDIA's entrypoint prints them at
+every start.

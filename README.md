@@ -7,19 +7,18 @@ A high performance streaming ASR runtime for NVIDIA GPUs. It serves Deepgram, Op
 English, with Nemotron ASR Streaming:
 
 ```sh
-docker build -t voxasr .
-docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxasr \
+docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/voxasr \
   --model nvidia/nemotron-speech-streaming-en-0.6b
 ```
 
 32 locales across 28 languages, with Nemotron 3.5 ASR (leave out `--language` and the model detects the language):
 
 ```sh
-docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxasr \
+docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/voxasr \
   --model nvidia/nemotron-3.5-asr-streaming-0.6b --language de-DE
 ```
 
-The first start downloads the model from Hugging Face and prepares it for the card: about three minutes for the English model, which calibrates FP8, and about a minute for Nemotron 3.5 ASR. Later starts take about six seconds. The server is ready when `/ready` answers.
+The first start downloads the model from Hugging Face, lays out its weights, compiles its kernels for the card and, for the English model, calibrates FP8. It takes minutes, and later starts on the same cache take seconds; [start-up](docs/benchmarks.md#start-up) gives the times by card. The server is ready when `/ready` answers.
 
 ## Features
 
@@ -81,7 +80,7 @@ Nemotron 3.5's figures, by language and lookahead, are in [docs/benchmarks.md](d
 
 ## Model and licences
 
-VoxASR is licensed under the Apache License 2.0 ([LICENSE](LICENSE)), and [NOTICE](NOTICE) lists the third-party parts. The speech models are NVIDIA's: [Nemotron ASR Streaming](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) under the NVIDIA Open Model License, and [Nemotron 3.5 ASR](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) under OpenMDW-1.1. The server downloads a model from NVIDIA's repository at its first start; VoxASR does not redistribute it. The image carries Pipecat's Smart Turn v3.2 (BSD 2-Clause), built on Whisper Tiny's encoder (MIT), for `--turn-scorer smart-turn`, and Silero VAD (MIT), the voice detector `/v2/listen` uses; [NOTICE](NOTICE) has their licences.
+VoxASR is licensed under the Apache License 2.0 ([LICENSE](LICENSE)), and [NOTICE](NOTICE) lists the third-party parts. The speech models are NVIDIA's: [Nemotron ASR Streaming](https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b) under the NVIDIA Open Model License, and [Nemotron 3.5 ASR](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) under OpenMDW-1.1. The server downloads a model from NVIDIA's repository at its first start; VoxASR does not redistribute it. The image carries Pipecat's Smart Turn v3.2 (BSD 2-Clause), built on Whisper Tiny's encoder (MIT), for `--turn-scorer smart-turn`, and Silero VAD (MIT), the voice detector `/v2/listen` uses; [NOTICE](NOTICE) has their licences. The image is built on NVIDIA's CUDA base image, and the NVIDIA software in it is under NVIDIA's licences, among them the [NVIDIA Deep Learning Container License](https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license), which the image prints at every start.
 
 ## Building and testing
 

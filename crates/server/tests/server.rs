@@ -3185,17 +3185,26 @@ async fn a_build_abandoned_at_the_default_bound_exits_within_5_s() {
 }
 
 /// The engine's own thread: the lowest TID named "engine" in this process. Any
-/// unnamed thread it starts takes its name, and a later TID.
+/// unnamed thread it starts takes its name, and a later TID. A listing of
+/// /proc/self/task can skip an entry while another task exits, so each TID from
+/// the calling thread's, which is older than the engine, to the lowest listed is
+/// looked up by its path.
 fn engine_tid() -> Option<u32> {
-    std::fs::read_dir("/proc/self/task")
+    let named = |tid: u32| {
+        std::fs::read_to_string(format!("/proc/self/task/{tid}/comm"))
+            .is_ok_and(|comm| comm.trim() == "engine")
+    };
+    let listed = std::fs::read_dir("/proc/self/task")
         .unwrap()
-        .filter_map(|e| {
-            let e = e.ok()?;
-            let tid = e.file_name().to_str()?.parse().ok()?;
-            let comm = std::fs::read_to_string(e.path().join("comm")).ok()?;
-            (comm.trim() == "engine").then_some(tid)
-        })
-        .min()
+        .filter_map(|e| e.ok()?.file_name().to_str()?.parse().ok())
+        .filter(|&tid| named(tid))
+        .min()?;
+    let me: u32 = std::fs::read_link("/proc/thread-self")
+        .unwrap()
+        .file_name()
+        .and_then(|n| n.to_str()?.parse().ok())
+        .unwrap();
+    (me..listed).find(|&tid| named(tid)).or(Some(listed))
 }
 
 /// A stop that comes once start-up has ended, before `ready` has seen it,

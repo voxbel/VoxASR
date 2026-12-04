@@ -3184,27 +3184,37 @@ async fn a_build_abandoned_at_the_default_bound_exits_within_5_s() {
     assert!(log.contains("start-up abandoned"), "{log}");
 }
 
-/// The engine's own thread: the lowest TID named "engine" in this process. Any
-/// unnamed thread it starts takes its name, and a later TID. A listing of
-/// /proc/self/task can skip an entry while another task exits, so each TID from
-/// the calling thread's, which is older than the engine, to the lowest listed is
+/// The engine's own thread: the first TID named "engine" handed out after the
+/// calling thread's, which is older than the engine. Any unnamed thread the
+/// engine starts takes its name, and a later TID. TIDs wrap at pid_max, and a
+/// listing of /proc/self/task can skip an entry while another task exits, so
+/// each TID handed out between the calling thread's and the first listed is
 /// looked up by its path.
 fn engine_tid() -> Option<u32> {
     let named = |tid: u32| {
         std::fs::read_to_string(format!("/proc/self/task/{tid}/comm"))
             .is_ok_and(|comm| comm.trim() == "engine")
     };
-    let listed = std::fs::read_dir("/proc/self/task")
-        .unwrap()
-        .filter_map(|e| e.ok()?.file_name().to_str()?.parse().ok())
-        .filter(|&tid| named(tid))
-        .min()?;
     let me: u32 = std::fs::read_link("/proc/thread-self")
         .unwrap()
         .file_name()
         .and_then(|n| n.to_str()?.parse().ok())
         .unwrap();
-    (me..listed).find(|&tid| named(tid)).or(Some(listed))
+    let max: u32 = std::fs::read_to_string("/proc/sys/kernel/pid_max")
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let after_me = |tid: u32| (tid + max - me) % max;
+    let listed = std::fs::read_dir("/proc/self/task")
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().to_str()?.parse().ok())
+        .filter(|&tid| named(tid))
+        .min_by_key(|&tid| after_me(tid))?;
+    (1..after_me(listed))
+        .map(|k| (me + k) % max)
+        .find(|&tid| named(tid))
+        .or(Some(listed))
 }
 
 /// A stop that comes once start-up has ended, before `ready` has seen it,

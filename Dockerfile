@@ -46,41 +46,52 @@ RUN mkdir -p /opt/voxasr/turn \
     && curl -fsSL -o /opt/voxasr/turn/silero_vad.onnx "$SILERO_VAD_URL" \
     && echo "$SILERO_VAD_SHA256  /opt/voxasr/turn/silero_vad.onnx" | sha256sum -c -
 
-# The CUDA headers NVRTC compiles the cuda backend's kernels with
-# (--cuda-include), which the runtime image lacks: the four the kernels need,
-# each a floating-point type header the CUDA EULA's Attachment A lets us
-# distribute. tools/image/check.sh --minimal shows each is needed.
+# NVIDIA's files the image carries, each unmodified from this pinned toolkit image under the CUDA EULA's Attachment A,
+# which lets them go with an application and never on their own: the four floating-point type headers NVRTC compiles
+# the cuda backend's kernels with (--cuda-include), cuBLASLt, NVRTC and NVRTC's builtins. tools/image/check.sh
+# --minimal shows each is needed.
 FROM nvidia/cuda:13.4.3-devel-ubuntu24.04@sha256:5626a7d0ecafe3e7c115a452f6b05f20f214f8509346196a7835b205dc5b7fd9 AS headers
 RUN mkdir /headers \
     && cd /usr/local/cuda/include \
     && cp cuda_fp16.h cuda_bf16.h cuda_fp8.h cuda_fp8.hpp /headers/
 
-FROM nvidia/cuda:13.4.3-cudnn-runtime-ubuntu24.04@sha256:534ea2e94fd17f053b4422d094f50a43a7e75a03240c4b89cbe9ad42085ec1c3
+# The Ubuntu 24.04 release NVIDIA's CUDA 13.4.3 images are built on.
+FROM ubuntu:noble-20260917@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
 ARG VERSION=dev
 ARG REVISION=
 LABEL org.opencontainers.image.title="voxasr" \
       org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.revision="$REVISION" \
       org.opencontainers.image.source="https://github.com/voxbel/VoxASR"
-RUN useradd --uid 10001 --create-home voxasr \
+# The system's roots, for the server's HTTPS fetches.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10001 --create-home voxasr \
     && mkdir /cache \
     && chown voxasr:voxasr /cache
-# The base's forward-compatibility driver runs only on data-centre and select server cards, and the container toolkit
-# loads it by the host driver's version alone: elsewhere cuInit fails. The server runs on the host's own driver at CUDA
-# 13.0 or newer, its kernels cubins, the image's CUDA 13 libraries by minor-version compatibility.
-RUN dpkg --purge cuda-compat-13-4
+COPY --from=headers /usr/local/cuda/lib64/libcublasLt.so.13.8.0.4 \
+     /usr/local/cuda/lib64/libnvrtc.so.13.4.92 \
+     /usr/local/cuda/lib64/libnvrtc-builtins.so.13.4.92 /usr/local/cuda/lib64/
+RUN cd /usr/local/cuda/lib64 \
+    && ln -s libcublasLt.so.13.8.0.4 libcublasLt.so.13 \
+    && ln -s libnvrtc.so.13.4.92 libnvrtc.so.13 \
+    && ln -s libnvrtc-builtins.so.13.4.92 libnvrtc-builtins.so.13.4
 COPY --from=turn /opt/voxasr/turn /opt/voxasr/turn
 # Smart Turn's (BSD-2-Clause), Whisper's (MIT), whose encoder Smart Turn is built on, Silero
 # VAD's (MIT), LibriSpeech's and FLEURS's attributions (CC BY 4.0).
 COPY tools/image/licenses /opt/voxasr/licenses
+COPY --from=headers /usr/share/doc/libcublas-13-4/copyright /opt/voxasr/licenses/cuda.EULA
 COPY --from=headers /headers /opt/voxasr/cuda-include
 COPY --from=build /voxasr /usr/local/bin/voxasr
 COPY --from=calibration-audio /calibration-audio /opt/voxasr/calibration-audio
-# The container toolkit's requirement: the server's floor, not the base's cuda>=13.4, whose per-brand driver ranges
-# leave GeForce out.
-ENV NVIDIA_REQUIRE_CUDA="cuda>=13.0"
+# For the container toolkit: every card, the driver's compute and utility libraries, and a driver at CUDA 13.0 or
+# newer, the server's floor.
+ENV NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility \
+    NVIDIA_REQUIRE_CUDA="cuda>=13.0"
 # GKE mounts the NVIDIA driver (libcuda) under /usr/local/nvidia, not a system
-# directory: the base image's path to it stays (tools/image/gke_driver.sh).
+# directory (tools/image/gke_driver.sh).
 ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64 \
     VOXASR_CUDA_INCLUDE=/opt/voxasr/cuda-include \
     VOXASR_SMART_TURN=/opt/voxasr/turn/smart-turn-v3.2-gpu.onnx \
@@ -91,6 +102,5 @@ ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cud
 VOLUME /cache
 USER voxasr
 EXPOSE 8000 50051
-# NVIDIA's entrypoint prints the base image's banner and licence notice, then
-# execs the server, which stays PID 1 and so receives SIGTERM.
-ENTRYPOINT ["/opt/nvidia/nvidia_entrypoint.sh", "voxasr", "serve"]
+# The server is PID 1, and so receives SIGTERM.
+ENTRYPOINT ["voxasr", "serve"]

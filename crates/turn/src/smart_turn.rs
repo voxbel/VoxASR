@@ -73,11 +73,15 @@ impl SmartTurn {
     /// One run over a batch's Whisper features, `[n][N_MELS][FRAMES]`, each window's probability.
     pub fn features_run(&mut self, input: Vec<f32>) -> Result<Vec<f32>, Error> {
         let n = input.len() / (N_MELS * FRAMES);
-        assert_eq!(
-            input.len(),
-            n * N_MELS * FRAMES,
-            "features of {N_MELS} x {FRAMES} each"
-        );
+        if input.len() != n * N_MELS * FRAMES {
+            return Err(Error::Model(
+                "smart turn features".into(),
+                format!(
+                    "{} values, not whole windows of {N_MELS} x {FRAMES}",
+                    input.len()
+                ),
+            ));
+        }
         if n == 0 {
             return Ok(Vec::new());
         }

@@ -570,8 +570,15 @@ impl SmartTurn {
     pub fn features_run(&mut self, input: &[f32]) -> Result<Vec<f32>, Error> {
         let per = N_MELS * FRAMES;
         let n = input.len() / per;
-        assert_eq!(input.len(), n * per, "features of {N_MELS} x {FRAMES} each");
-        assert!(n <= BATCH, "at most {BATCH} windows");
+        if input.len() != n * per || n > BATCH {
+            return Err(Error::Model(
+                "smart turn features".into(),
+                format!(
+                    "{} values, not whole windows of {N_MELS} x {FRAMES} at most {BATCH} of them",
+                    input.len()
+                ),
+            ));
+        }
         if n == 0 {
             return Ok(Vec::new());
         }

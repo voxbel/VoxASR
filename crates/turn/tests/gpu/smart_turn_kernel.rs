@@ -719,3 +719,71 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
         eprintln!("{b},{a:.2},{z:.2}");
     }
 }
+
+/// eot-bench's English rows as `tools/eot/fetch.py --out` leaves them, in the directory VOXASR_EOT_BENCH
+/// names: each row's audio scored at every 320 ms step, the window ending there, by ours and by ONNX
+/// Runtime's CUDA provider. The worst difference and the windows on the other side of 0.5, 0.7 or 0.9
+/// are printed; each such window lies within 1e-4 of that threshold.
+#[test]
+#[ignore = "needs eot-bench's rows in VOXASR_EOT_BENCH"]
+fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
+    const STEP: usize = 16_000 * 320 / 1000;
+    const THRESHOLDS: [f32; 3] = [0.5, 0.7, 0.9];
+    let dir = PathBuf::from(std::env::var("VOXASR_EOT_BENCH").expect("VOXASR_EOT_BENCH"));
+    let rows = std::fs::read_to_string(dir.join("rows.jsonl")).unwrap();
+    let ids: Vec<String> = rows
+        .lines()
+        .map(|l| {
+            serde_json::from_str::<serde_json::Value>(l).unwrap()["id"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert!(!ids.is_empty(), "no rows in {}", dir.display());
+    let mut mine = ours();
+    let mut theirs = ort(Device::Cuda {
+        device_id: card() as i32,
+    });
+    let (mut windows, mut worst) = (0usize, (0.0f32, String::new()));
+    let mut crossed = Vec::new();
+    for id in &ids {
+        let pcm = std::fs::read(dir.join("audio").join(format!("{id}.s16"))).unwrap();
+        let audio: Vec<f32> = pcm
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+            .collect();
+        let ends: Vec<usize> = (1..=audio.len() / STEP).map(|k| k * STEP).collect();
+        for part in ends.chunks(BATCH) {
+            let asked: Vec<Ask> = part.iter().map(|&e| ask(window(&audio[..e]))).collect();
+            let (a, z) = (mine.score(&asked), theirs.score(&asked));
+            for ((&e, &a), &z) in part.iter().zip(&a).zip(&z) {
+                let at = format!("{id} at {} ms", e * 1000 / 16_000);
+                if (a - z).abs() > worst.0 {
+                    worst = ((a - z).abs(), at.clone());
+                }
+                for t in THRESHOLDS {
+                    if (a >= t) != (z >= t) {
+                        crossed.push((t, at.clone(), a, z));
+                    }
+                }
+            }
+            windows += part.len();
+        }
+    }
+    eprintln!(
+        "{} rows, {windows} windows: worst difference {:e} ({})",
+        ids.len(),
+        worst.0,
+        worst.1
+    );
+    for (t, at, a, z) in &crossed {
+        eprintln!("across {t}: {at}, ours {a}, the cuda provider's {z}");
+    }
+    for (t, at, a, z) in &crossed {
+        assert!(
+            (a - t).abs() < BAR && (z - t).abs() < BAR,
+            "{at} across {t}: ours {a}, the cuda provider's {z}"
+        );
+    }
+}

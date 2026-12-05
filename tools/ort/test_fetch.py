@@ -53,13 +53,20 @@ class Fetch(unittest.TestCase):
             self.assertFalse((laid / "libonnxruntime_providers_tensorrt.so").exists())
 
     def test_a_second_run_lays_the_same_out(self):
+        def laid(out: Path) -> dict:
+            root = out / "onnxruntime-gpu-1.31.1"
+            return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
         with tempfile.TemporaryDirectory() as t:
             out = Path(t) / "prefix"
             out.mkdir()
             first = self.run_on(out)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            after_first = laid(out)
             second = self.run_on(out)
-            self.assertEqual((first.returncode, second.returncode), (0, 0), second.stderr)
+            self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(first.stdout, second.stdout)
+            self.assertEqual(laid(out), after_first)
 
     def test_another_wheel_is_refused(self):
         with tempfile.TemporaryDirectory() as t:

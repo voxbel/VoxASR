@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks a built image:
-# - its third-party licence files are there;
+# - its third-party licence files are there, the CUDA EULA among them, whose Attachment A names each NVIDIA file in it;
 # - FP8 calibration's audio is where VOXASR_CALIBRATION_AUDIO points: exactly the utterances
 #   and recordings crates/server/src/datasets/librispeech.sha256 and fleurs.sha256 list, each with
 #   its SHA-256;
@@ -8,8 +8,11 @@
 #   licence;
 # - no ONNX Runtime library or licence is in it: the turn models run on the server's own kernels;
 # - no CUDA forward-compatibility driver is in it: no libcuda of its own, no compat directory, package or loader entry;
+# - NVIDIA's files in it are the CUDA libraries copied from the toolkit image (cuBLASLt, NVRTC, NVRTC's builtins) and
+#   the headers, and no other: no cuDNN or other NVIDIA library, no package of NVIDIA's, no container licence or
+#   entrypoint of its;
 # - the container toolkit's requirement (NVIDIA_REQUIRE_CUDA) is the server's floor, CUDA 13.0;
-# - it starts through NVIDIA's entrypoint, which prints the base image's banner and passes the arguments on;
+# - its entrypoint is the server itself: no banner, and the arguments reach it;
 # - with no card in the container, the start is refused, naming why and what to do, before it reads the package;
 # - NVRTC builds every kernel against its CUDA headers, and with --minimal each header is needed.
 # With --gpu, on a host with a card:
@@ -20,14 +23,16 @@
 #   image's; the tests that read against ONNX Runtime need the `ort` feature and run outside it;
 # - with --package, a start asking for more state rows than the card holds is refused on the cuda backend, and a start
 #   whose scorer or voice detector is another file than its release is refused, naming the file and the SHA-256 the
-#   release has.
+#   release has; a start on the package is ready, and the libraries it has mapped are the copied CUDA ones, the
+#   host's driver and Ubuntu's own; with --minimal too, a start without each copied CUDA library fails.
 #
 #     tools/image/check.sh <image> [--minimal] [--gpu [--package <dir>]]
 #     tools/image/check.sh --rows-verdict <log> <exit status>
 #
 # Copies /opt/voxasr/cuda-include and the image's own NVRTC out of a stopped container, then runs crates/backend-cuda's
 # every_kernel_builds_against_the_cuda_include against them from this tree. --minimal runs that again without each
-# header in turn and fails if any run passes. --gpu builds crates/turn's GPU test binary from this tree without `ort`
+# header in turn and fails if any run passes, and with --package, starts the server without each copied CUDA library in turn and fails if
+# any is ready. --gpu builds crates/turn's GPU test binary from this tree without `ort`
 # and runs it in the image, the tree mounted read-only at its own path. --rows-verdict gives the --package run's verdict on any start's
 # log and exit status, so a start outside the image is judged by the same lines.
 set -euo pipefail
@@ -66,8 +71,9 @@ container=$(docker create "$image")
 running=
 trap 'docker rm -f "$container" $running > /dev/null 2>&1; rm -rf "$work"' EXIT
 
-# The licence files: the base image's and tools/image/licenses, each present and not empty.
-licences=(/NGC-DL-CONTAINER-LICENSE)
+# The licence files: the CUDA EULA and tools/image/licenses, each present and not empty.
+eula=/opt/voxasr/licenses/cuda.EULA
+licences=("$eula")
 for f in "$src"/tools/image/licenses/*; do licences+=("/opt/voxasr/licenses/${f##*/}"); done
 missing=0
 for f in "${licences[@]}"; do
@@ -80,6 +86,19 @@ for f in "${licences[@]}"; do
 done
 if [ "$missing" != 0 ]; then exit 1; fi
 echo "licences: ${#licences[@]} present"
+
+# NVIDIA's files the image carries, each one Attachment A of the CUDA EULA names.
+cuda_lib=/usr/local/cuda/lib64
+cuda_libs=(libcublasLt.so.13.8.0.4 libnvrtc.so.13.4.92 libnvrtc-builtins.so.13.4.92)
+cuda_links=(libcublasLt.so.13 libnvrtc.so.13 libnvrtc-builtins.so.13.4)
+docker cp -q "$container:$eula" "$work/eula"
+for name in libcublasLt.so libnvrtc.so libnvrtc-builtins.so cuda_fp16.h cuda_bf16.h cuda_fp8.h cuda_fp8.hpp; do
+  if ! sed -n '/^Attachment A/,$p' "$work/eula" | grep -qF "$name"; then
+    echo "the CUDA EULA's Attachment A does not name $name"
+    exit 1
+  fi
+done
+echo "cuda eula: its Attachment A names each NVIDIA file the image carries"
 
 # Calibration's audio: the lists' files and no other, each with its SHA-256, where the server looks.
 list=$work/audio.sha256
@@ -100,7 +119,8 @@ docker run --rm -i --entrypoint sh "$image" -c "cd $audio && sha256sum -c --quie
 echo "calibration audio: $(wc -l < "$list") files, each with its SHA-256"
 
 # TensorRT: none of its libraries, ONNX Runtime's TensorRT provider or its licence, anywhere in the image.
-listing=$(docker run --rm --user 0 --entrypoint sh "$image" -c 'find / -xdev \( -type f -o -type l \) -printf "%f\n" 2> /dev/null; true')
+paths=$(docker run --rm --user 0 --entrypoint sh "$image" -c 'find / -xdev \( -type f -o -type l \) -printf "%p\n" 2> /dev/null; true')
+listing=$(sed 's#.*/##' <<< "$paths")
 found=$(grep -E '^(libnvinfer|libnvonnxparser|libonnxruntime_providers_tensorrt)|^tensorrt\.LICENSE' <<< "$listing" || true)
 if [ -n "$found" ]; then echo "TensorRT in the image:"; echo "$found"; exit 1; fi
 echo "tensorrt: none"
@@ -109,6 +129,25 @@ echo "tensorrt: none"
 found=$(grep -iE '^libonnxruntime|^onnxruntime' <<< "$listing" || true)
 if [ -n "$found" ]; then echo "ONNX Runtime in the image:"; echo "$found"; exit 1; fi
 echo "onnx runtime: none"
+
+# NVIDIA's libraries: under /usr/local/cuda, or of an NVIDIA library's name anywhere, the copied ones and no other.
+{
+  for f in "${cuda_libs[@]}" "${cuda_links[@]}"; do echo "$cuda_lib/$f"; done
+} | LC_ALL=C sort > "$work/nvidia.want"
+grep -E '^/usr/local/cuda|/lib(cu|nv|npp|nccl)[^/]*\.so[^/]*$|cudnn' <<< "$paths" | LC_ALL=C sort > "$work/nvidia.got" || true
+if ! cmp -s "$work/nvidia.want" "$work/nvidia.got"; then
+  diff "$work/nvidia.want" "$work/nvidia.got" | head -20
+  echo "NVIDIA's libraries in the image: not the copied CUDA ones alone"
+  exit 1
+fi
+found=$( {
+  docker run --rm --entrypoint dpkg-query "$image" -W -f '${Package}\n' | grep -E '^(cuda|libcu|libnv|libnccl|nvidia)' || true
+  grep -E '^/NGC-DL-CONTAINER-LICENSE$|^/opt/nvidia/' <<< "$paths" || true
+} )
+if [ -n "$found" ]; then echo "NVIDIA's packages, container licence or entrypoint in the image:"; echo "$found"; exit 1; fi
+entrypoint=$(docker inspect -f '{{json .Config.Entrypoint}}' "$image")
+if [ "$entrypoint" != '["voxasr","serve"]' ]; then echo "the entrypoint is $entrypoint, not voxasr serve"; exit 1; fi
+echo "nvidia: ${cuda_libs[*]} in $cuda_lib, no other library, package, container licence or entrypoint"
 
 # CUDA's forward-compatibility driver: it runs only on data-centre and select server cards, and the container
 # toolkit's hook loads it by the host driver's version alone, so elsewhere cuInit fails. The host's own libcuda is
@@ -128,11 +167,15 @@ require=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$image"
 if [ "$require" != "cuda>=13.0" ]; then echo "NVIDIA_REQUIRE_CUDA is '${require:0:60}...', not cuda>=13.0"; exit 1; fi
 echo "toolkit requirement: $require"
 
-# The entrypoint: the banner, then the arguments reaching the server.
+# The entrypoint: the arguments reach the server, and nothing but the server writes.
 started=$(timeout 120 docker run --rm "$image" --help 2>&1 || true)
-if ! grep -q '^== CUDA ==$' <<< "$started"; then echo "no NVIDIA banner at start"; exit 1; fi
-if ! grep -q 'Usage: voxasr serve' <<< "$started"; then echo "--help did not reach voxasr serve"; exit 1; fi
-echo "entrypoint: banner, arguments through"
+own=$(timeout 120 docker run --rm --entrypoint voxasr "$image" serve --help 2>&1 || true)
+if ! grep -q 'Usage: voxasr serve' <<< "$started" || [ "$started" != "$own" ]; then
+  diff <(echo "$own") <(echo "$started") | head -10
+  echo "a start with --help did not give voxasr serve --help's output alone"
+  exit 1
+fi
+echo "entrypoint: voxasr serve, arguments through"
 # The start log's line naming the backend `running` picked, waiting up to 60 s for it.
 backend_line() {
   local line=
@@ -142,6 +185,25 @@ backend_line() {
     sleep 1
   done
   echo "$line"
+}
+
+# Waits up to 900 s for container `1`, its port 8000 published, to be ready or to stop: "ready", "exited <status>" or
+# "timeout".
+until_ready() {
+  local port
+  for _ in $(seq 1 900); do
+    if [ "$(docker inspect -f '{{.State.Running}}' "$1")" != true ]; then
+      echo "exited $(docker inspect -f '{{.State.ExitCode}}' "$1")"
+      return
+    fi
+    port=$(docker port "$1" 8000/tcp | head -1)
+    if [ -n "$port" ] && curl -fsS -o /dev/null "http://$port/ready" 2> /dev/null; then
+      echo ready
+      return
+    fi
+    sleep 1
+  done
+  echo timeout
 }
 
 # No card in the container (NVIDIA_VISIBLE_DEVICES=void where docker's runtime is NVIDIA's): the start is refused,
@@ -255,6 +317,42 @@ for l in sys.stdin:
       fi
       echo "turn model of another file ($flags): refused, ${line#*ERROR }"
     done
+
+    # A start on the package with the turn scorer: ready, and each library it has mapped is a copied CUDA one, a file
+    # the host's driver mounts or an Ubuntu package's.
+    running=$(docker run -d --gpus all -p 127.0.0.1::8000 -v "$package:/model:ro" "$image" --model /model \
+      --turn-scorer smart-turn)
+    state=$(until_ready "$running")
+    if [ "$state" != ready ]; then
+      docker logs "$running" 2>&1 | tail -20
+      echo "a start on the package was not ready: $state"
+      exit 1
+    fi
+    docker exec -i "$running" sh -s > "$work/maps" << 'EOF'
+awk '$6 ~ /^\// {print $6}' /proc/1/maps | sort -u | while read -r f; do
+  case $f in /dev/* | /usr/local/bin/voxasr) continue ;; esac
+  if [ "${f%/*}" = /usr/local/cuda/lib64 ]; then
+    echo "cuda ${f##*/}"
+  elif awk -v f="$f" '$5 == f {m = 1} END {exit !m}' /proc/1/mountinfo; then
+    echo "host ${f##*/}"
+  elif dpkg -S "$f" > /dev/null 2>&1 || dpkg -S "${f#/usr}" > /dev/null 2>&1; then
+    echo "ubuntu ${f##*/}"
+  else
+    echo "other $f"
+  fi
+done
+EOF
+    docker container rm -f "$running" > /dev/null
+    running=
+    mapped_cuda=$(sed -n 's/^cuda //p' "$work/maps" | LC_ALL=C sort | xargs)
+    want_cuda=$(printf '%s\n' "${cuda_libs[@]}" | LC_ALL=C sort | xargs)
+    if [ "$mapped_cuda" != "$want_cuda" ] || grep -q '^other ' "$work/maps" || ! grep -q '^host libcuda\.so' "$work/maps"; then
+      cat "$work/maps"
+      echo "the libraries a ready server maps are not the copied CUDA ones, the host's driver and Ubuntu's"
+      exit 1
+    fi
+    echo "mapped, ready: $mapped_cuda; the host's $(sed -n 's/^host //p' "$work/maps" | xargs);" \
+      "Ubuntu's $(grep -c '^ubuntu ' "$work/maps") files"
   fi
 fi
 
@@ -271,5 +369,19 @@ if [ "$minimal" = 1 ]; then
       echo "needed: $header"
     fi
   done < <(cd "$work/include" && find . -type f | sed 's#^\./##' | sort)
+  if [ -n "$package" ]; then
+    # Each library in turn read as an empty file.
+    for lib in "${cuda_libs[@]}"; do
+      running=$(docker run -d --gpus all -p 127.0.0.1::8000 -v "$package:/model:ro" \
+        -v "/dev/null:$cuda_lib/$lib:ro" "$image" --model /model)
+      state=$(until_ready "$running")
+      docker container rm -f "$running" > /dev/null
+      running=
+      case $state in
+        "exited 0" | ready | timeout) echo "not needed: $lib ($state)"; status=1 ;;
+        *) echo "needed: $lib ($state)" ;;
+      esac
+    done
+  fi
   exit "$status"
 fi

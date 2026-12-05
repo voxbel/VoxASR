@@ -211,3 +211,105 @@ fn a_cut_or_unknown_protobuf_is_refused() {
     // Wire type 3, a group start, is not one onnx.proto uses.
     assert!(external_data(&[0x0b]).is_err());
 }
+
+fn model_fixture(name: &str) -> Vec<u8> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/").to_owned() + name;
+    std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// `tensors.onnx` and onnx's own reading of it (`numpy_helper.to_array`), both written by
+/// tools/fixtures/onnx_tensors.py: initializers raw and typed in each type, Constants in the graph,
+/// in both branches of an If and in an If inside one, each named by its node's output.
+#[test]
+fn the_tensors_read_are_onnxs() {
+    let theirs: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_slice(&model_fixture("tensors.json")).unwrap();
+    let ours = tensors(&model_fixture("tensors.onnx")).unwrap();
+    assert_eq!(
+        ours.keys().collect::<Vec<_>>(),
+        theirs.keys().collect::<Vec<_>>()
+    );
+    for (name, want) in &theirs {
+        let t = &ours[name];
+        let dims: Vec<usize> = serde_json::from_value(want["dims"].clone()).unwrap();
+        assert_eq!(t.dims, dims, "{name}");
+        assert_eq!(i64::from(t.data_type()), want["data_type"], "{name}");
+        let (got, key): (Vec<serde_json::Value>, &str) = match &t.values {
+            Values::F32(v) => (v.iter().map(|x| x.to_bits().into()).collect(), "bits"),
+            Values::F64(v) => (v.iter().map(|x| x.to_bits().into()).collect(), "bits"),
+            Values::I64(v) => (v.iter().map(|&x| x.into()).collect(), "values"),
+            Values::I32(v) => (v.iter().map(|&x| x.into()).collect(), "values"),
+            Values::I8(v) => (v.iter().map(|&x| x.into()).collect(), "values"),
+            Values::U8(v) => (v.iter().map(|&x| x.into()).collect(), "values"),
+        };
+        assert_eq!(&got, want[key].as_array().unwrap(), "{name}");
+    }
+}
+
+/// A TensorProto of `dims` and `data_type` named `name`, with `data` after them.
+fn tensor_proto(name: &str, dims: &[u64], data_type: u64, data: &[Vec<u8>]) -> Vec<u8> {
+    let mut out: Vec<u8> = dims.iter().flat_map(|&d| number(1, d)).collect();
+    out.extend(number(2, data_type));
+    out.extend(bytes(8, name.as_bytes()));
+    out.extend(data.concat());
+    out
+}
+
+fn initializers(ts: &[Vec<u8>]) -> Vec<u8> {
+    model(&ts.iter().flat_map(|t| bytes(5, t)).collect::<Vec<u8>>())
+}
+
+/// proto2 parsers take a repeated scalar packed or not, whichever onnx.proto declares: a float
+/// written one fixed32 a field and an int64 one varint a field read as if packed.
+#[test]
+fn typed_fields_written_one_element_a_field_read_as_packed_ones() {
+    let f = tensor_proto(
+        "f",
+        &[2],
+        1,
+        &[
+            fixed32(4, 1.5f32.to_bits()),
+            fixed32(4, (-2.0f32).to_bits()),
+        ],
+    );
+    let i = tensor_proto(
+        "i",
+        &[3],
+        7,
+        &[number(7, 3), number(7, (-4i64) as u64), number(7, 5)],
+    );
+    let got = tensors(&initializers(&[f, i])).unwrap();
+    assert_eq!(got["f"].values, Values::F32(vec![1.5, -2.0]));
+    assert_eq!(got["i"].values, Values::I64(vec![3, -4, 5]));
+}
+
+#[test]
+fn a_name_held_twice_is_refused_naming_it() {
+    let t = tensor_proto("w", &[1], 1, &[bytes(9, &1.0f32.to_le_bytes())]);
+    let e = tensors(&initializers(&[t.clone(), t])).unwrap_err();
+    assert!(e.to_string().contains("w"), "{e}");
+}
+
+/// The reader opens no other file: a tensor whose data is outside the graph is refused by name.
+#[test]
+fn a_tensor_with_its_data_outside_is_refused_naming_it() {
+    let e = tensors(&initializers(&[external("w", "w.data")])).unwrap_err();
+    assert!(e.to_string().contains("w"), "{e}");
+}
+
+/// Raw bytes of another length than the dims and type make, a value count other than the dims', and a type
+/// the reader does not decode (a string) are each refused by name.
+#[test]
+fn a_tensor_whose_data_does_not_fit_its_dims_or_type_is_refused_naming_it() {
+    let cases: [(&str, &[u64], u64, Vec<Vec<u8>>); 4] = [
+        ("short", &[2], 1, vec![bytes(9, &1.0f32.to_le_bytes())]),
+        ("ragged", &[2, 2], 1, vec![bytes(9, &[0; 15])]),
+        ("few", &[3], 7, vec![number(7, 1), number(7, 2)]),
+        ("words", &[1], 8, vec![bytes(6, b"a")]),
+    ];
+    for (name, dims, data_type, data) in cases {
+        let t = tensor_proto(name, dims, data_type, &data);
+        let e = tensors(&initializers(&[t])).unwrap_err().to_string();
+        assert!(e.contains(name), "{name}: {e}");
+    }
+}

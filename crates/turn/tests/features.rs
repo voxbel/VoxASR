@@ -108,8 +108,8 @@ fn no_windows_no_features() {
     assert!(Whisper::new().log_mels(&[]).is_empty());
 }
 
-/// Turns shorter than a window, exactly one and longer, alone and together: each one's features are its
-/// [`window`]'s `log_mel` bits, the window its last 8 s, zeros in front of a short one.
+/// Turns shorter than a window, exactly one and longer, alone and together: each one's features are the
+/// `log_mel` bits of its last 8 s, zeros in front of a short one.
 #[test]
 fn a_turns_features_are_its_windows_log_mel_bits_whatever_its_length() {
     let whisper = Whisper::new();
@@ -128,7 +128,10 @@ fn a_turns_features_are_its_windows_log_mel_bits_whatever_its_length() {
         let got = features(&whisper, &turns[..n]);
         assert_eq!(got.len(), n * per);
         for (i, turn) in turns[..n].iter().enumerate() {
-            let want = whisper.log_mel(&window(turn));
+            let tail = &turn[turn.len().saturating_sub(SAMPLES)..];
+            let mut w = vec![0.0f32; SAMPLES - tail.len()];
+            w.extend_from_slice(tail);
+            let want = whisper.log_mel(&w);
             let same = got[i * per..(i + 1) * per]
                 .iter()
                 .zip(&want)

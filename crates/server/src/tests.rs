@@ -201,6 +201,7 @@ fn a_card_the_cuda_backend_runs_on_runs_it() {
                 (3, &"include".into(), &"cubins".into(), capability),
                 "{name}"
             ),
+            #[cfg(feature = "fake")]
             other => panic!("{name}: the cuda backend, not {other:?}"),
         }
         let (major, minor) = capability;
@@ -1719,6 +1720,7 @@ fn precisions_are_named_as_the_flag_names_them() {
 
 /// The cuda backend checks and maps its precision's runtime file alone
 /// where the package has both.
+#[cfg(feature = "fake")]
 #[test]
 fn a_cuda_start_checks_its_precisions_runtime_file_alone() {
     let dir = tempfile::tempdir().unwrap();
@@ -2254,6 +2256,7 @@ fn the_floor_at_320_ms_is_400_ms_without_a_spec() {
     );
 }
 
+#[cfg(feature = "fake")]
 fn prompted_model() -> voxasr_model::Model {
     let d = tempfile::tempdir().unwrap();
     voxasr_model::synthetic::write_prompted(d.path());
@@ -2265,6 +2268,7 @@ fn prompted_model() -> voxasr_model::Model {
 /// `--language` resolves through the release's dictionary to one prompt for
 /// every stream, the release's default without it; a locale the dictionary does
 /// not give, or any on a release without prompts, is refused naming it.
+#[cfg(feature = "fake")]
 #[test]
 fn the_language_resolves_to_its_prompt_and_is_refused_where_none_is() {
     let m = prompted_model();

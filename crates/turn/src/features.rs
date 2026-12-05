@@ -3,6 +3,8 @@
 
 use std::sync::Arc;
 
+use std::borrow::Cow;
+
 use rayon::prelude::*;
 use realfft::{RealFftPlanner, RealToComplex};
 
@@ -69,17 +71,17 @@ impl Whisper {
     pub fn log_mels(&self, windows: &[&[f32]]) -> Vec<f32> {
         let n = windows.len();
         self.log_mels_of(n, blocks(n, rayon::current_num_threads()), |i| {
-            windows[i].to_vec()
+            Cow::Borrowed(windows[i])
         })
     }
 
     /// [`Whisper::log_mels`] of the `n` windows `window(i)` makes, each in `blocks` blocks, a divisor of
     /// [`MAX_BLOCKS`]. A window is made, normalised and, whole, computed in one task.
-    pub(crate) fn log_mels_of(
+    pub(crate) fn log_mels_of<'a>(
         &self,
         n: usize,
         blocks: usize,
-        window: impl Fn(usize) -> Vec<f32> + Sync,
+        window: impl Fn(usize) -> Cow<'a, [f32]> + Sync,
     ) -> Vec<f32> {
         assert!(MAX_BLOCKS.is_multiple_of(blocks), "{blocks} blocks");
         let normalised = |i: usize| {
@@ -290,7 +292,7 @@ mod tests {
         let refs: Vec<&[f32]> = windows.iter().map(Vec::as_slice).collect();
         let per = N_MELS * FRAMES;
         for blocks in [1, 2, 4, 8] {
-            let got = whisper.log_mels_of(refs.len(), blocks, |i| refs[i].to_vec());
+            let got = whisper.log_mels_of(refs.len(), blocks, |i| Cow::Borrowed(refs[i]));
             for (i, w) in windows.iter().enumerate() {
                 let want = whisper.log_mel(w);
                 let same = got[i * per..(i + 1) * per]

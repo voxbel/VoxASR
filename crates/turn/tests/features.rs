@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde_json::Value;
 use voxasr_turn::features::{FRAMES, N_MELS, SAMPLES, Whisper};
-use voxasr_turn::smart_turn::window;
+use voxasr_turn::smart_turn::{features, window};
 
 /// The reference windows' audio, each its clip's samples `from..to`.
 fn reference_windows() -> Vec<Vec<f32>> {
@@ -106,4 +106,34 @@ fn a_windows_peak_and_floor_are_its_own_wherever_they_fall() {
 #[test]
 fn no_windows_no_features() {
     assert!(Whisper::new().log_mels(&[]).is_empty());
+}
+
+/// Turns shorter than a window, exactly one and longer, alone and together: each one's features are its
+/// [`window`]'s `log_mel` bits, the window its last 8 s, zeros in front of a short one.
+#[test]
+fn a_turns_features_are_its_windows_log_mel_bits_whatever_its_length() {
+    let whisper = Whisper::new();
+    let audio: Vec<f32> = (0..SAMPLES + 7_000)
+        .map(|i| 0.3 * (i as f32 * 0.011).sin() + if i % 977 == 0 { 0.5 } else { 0.0 })
+        .collect();
+    let turns: Vec<&[f32]> = vec![
+        &audio[..SAMPLES / 3],
+        &audio[..SAMPLES],
+        &audio[3_000..3_000 + SAMPLES],
+        &audio[..],
+        &audio[..1],
+    ];
+    let per = N_MELS * FRAMES;
+    for n in 1..=turns.len() {
+        let got = features(&whisper, &turns[..n]);
+        assert_eq!(got.len(), n * per);
+        for (i, turn) in turns[..n].iter().enumerate() {
+            let want = whisper.log_mel(&window(turn));
+            let same = got[i * per..(i + 1) * per]
+                .iter()
+                .zip(&want)
+                .all(|(a, b)| a.to_bits() == b.to_bits());
+            assert!(same, "turn {i} of {n}, {} samples", turn.len());
+        }
+    }
 }

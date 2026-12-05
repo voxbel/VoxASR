@@ -651,13 +651,20 @@ pub fn served(card: Card, precision: Precision) -> Result<Card, Error> {
 /// CUDA device `ordinal`'s name and compute capability, from the driver
 /// alone: no context is made and nothing is allocated on the card.
 pub fn card(ordinal: usize) -> Result<Card, Error> {
-    use cudarc::driver::{result, sys};
-    let start = |e: String| Error::Start(e);
     // SAFETY: it only tries to load the driver library, where cudarc's own
     // first call would panic without one.
-    if !unsafe { sys::is_culib_present() } {
+    read_card(unsafe { cudarc::driver::sys::is_culib_present() }, ordinal)
+}
+
+/// `card`, where `driver` says whether the host has the driver library.
+fn read_card(driver: bool, ordinal: usize) -> Result<Card, Error> {
+    use cudarc::driver::{result, sys};
+    let start = |e: String| Error::Start(e);
+    if !driver {
         return Err(start(
-            "no CUDA driver library (libcuda) on this host".to_owned(),
+            "no CUDA driver library (libcuda) on this host: install the NVIDIA driver, or in a \
+             container run with --gpus all and the NVIDIA Container Toolkit"
+                .to_owned(),
         ));
     }
     result::init().map_err(|e| start(e.to_string()))?;

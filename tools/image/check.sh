@@ -9,7 +9,7 @@
 # - no CUDA forward-compatibility driver is in it: no libcuda of its own, no compat directory, package or loader entry;
 # - the container toolkit's requirement (NVIDIA_REQUIRE_CUDA) is the server's floor, CUDA 13.0;
 # - it starts through NVIDIA's entrypoint, which prints the base image's banner and passes the arguments on;
-# - with no card in the container, the start is refused, naming why, before it reads the package;
+# - with no card in the container, the start is refused, naming why and what to do, before it reads the package;
 # - NVRTC builds every kernel against its CUDA headers, and with --minimal each header is needed.
 # With --gpu, on a host with a card:
 # - the server runs the cuda backend on it, logs the card, and is PID 1;
@@ -141,8 +141,9 @@ backend_line() {
 rc=0
 refused=$(timeout 120 docker run --rm -e NVIDIA_VISIBLE_DEVICES=void "$image" --model https://192.0.2.1/m 2>&1) || rc=$?
 line=$(grep -m1 'no card the cuda backend runs on' <<< "$refused" || true)
-if [ "$rc" = 0 ] || [ "$rc" = 124 ] || [[ $line != *ERROR* ]]; then
-  echo "with no card, the start was not refused naming why (exit $rc): '$line'"
+if [ "$rc" = 0 ] || [ "$rc" = 124 ] || [[ $line != *ERROR* ]] || [[ $line != *"--gpus all"* ]] ||
+  [[ $line != *"NVIDIA Container Toolkit"* ]]; then
+  echo "with no card, the start was not refused naming why and what to do (exit $rc): '$line'"
   tail -5 <<< "$refused"
   exit 1
 fi

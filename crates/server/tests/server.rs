@@ -3288,6 +3288,33 @@ async fn a_sigterm_while_waiting_for_the_cache_lock_ends_start_up() {
     drop(held);
 }
 
+/// `--version` after a subcommand prints the version as it does before one,
+/// under clap's name for the subcommand, so the image's `voxasr serve`
+/// entrypoint takes it.
+#[test]
+fn every_subcommand_takes_version() {
+    for (args, name) in [
+        (&["--version"][..], "voxasr"),
+        (&["serve", "--version"], "voxasr-serve"),
+        (&["calibrate", "--version"], "voxasr-calibrate"),
+    ] {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_voxasr"))
+            .args(args)
+            .env_clear()
+            .output()
+            .unwrap();
+        assert_eq!(
+            (
+                out.status.code(),
+                String::from_utf8_lossy(&out.stdout).into_owned()
+            ),
+            (Some(0), format!("{name} {}\n", env!("CARGO_PKG_VERSION"))),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
 /// The synthetic prompted release under `auto`, its fake writing `placed`,
 /// one token or none on each encoder frame: 16 to 18 are letters, 1 a word
 /// start and 12 the tag `<de-DE>` (`voxasr_model::synthetic::TAGS`).

@@ -3527,16 +3527,7 @@ impl Ranges {
         let card = ctx.name()?;
         // SAFETY: cublasLtGetVersion takes no arguments and reads no state.
         let cublaslt = unsafe { cudarc::cublaslt::sys::cublasLtGetVersion() };
-        let table = table(&card, cublaslt, lookahead_ms, precision);
-        if table.is_none() {
-            tracing::warn!(
-                card,
-                cublaslt,
-                lookahead_ms,
-                precision = precision.name(),
-                "no row-range table: each range pins the heuristic's pick at its largest bucket"
-            );
-        }
+        let table = looked_up(&card, cublaslt, lookahead_ms, precision);
         if let Some(t) = table
             && t.picks
                 .iter()
@@ -3722,6 +3713,27 @@ impl Ranges {
     }
 }
 
+/// The committed table for `card` at `lookahead_ms` in `precision`, and the
+/// log line where there is none.
+fn looked_up(
+    card: &str,
+    cublaslt: usize,
+    lookahead_ms: u32,
+    precision: Precision,
+) -> Option<&'static Table> {
+    let table = table(card, cublaslt, lookahead_ms, precision);
+    if table.is_none() {
+        tracing::info!(
+            card,
+            cublaslt,
+            lookahead_ms,
+            precision = precision.name(),
+            "no row-range table for this card and setting: each range runs cuBLASLt's own pick at its largest bucket"
+        );
+    }
+    table
+}
+
 impl std::fmt::Display for Ranges {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.table {
@@ -3732,7 +3744,7 @@ impl std::fmt::Display for Ranges {
             ),
             None => write!(
                 f,
-                "no row-range table; the heuristic's pick at each range's top"
+                "no row-range table; cuBLASLt's own pick at each range's top"
             ),
         }
     }

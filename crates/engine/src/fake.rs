@@ -16,7 +16,7 @@ use crate::layout::Run;
 /// Digital silence is `ln(log_guard)`, about -16.6.
 const SILENCE: f32 = -12.0;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Script {
     /// On windows with sound, tokens drawn from the stream's state; none on silence.
     Hashed,

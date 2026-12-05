@@ -18,6 +18,7 @@ use voxasr_backend_cuda::lt;
 use voxasr_engine::scorer::{Ask, Scorer};
 use voxasr_model::onnx::{self, Tensor, Values};
 
+use super::Kernels;
 use crate::Error;
 use crate::features::{FRAMES, N_MELS, Whisper};
 use crate::smart_turn::{BATCH, batched, warm_batches, window};
@@ -411,7 +412,7 @@ impl Stage {
     }
 }
 
-struct Kernels {
+struct Functions {
     im2col1: CudaFunction,
     im2col2: CudaFunction,
     bias_gelu: CudaFunction,
@@ -449,7 +450,7 @@ pub struct SmartTurn {
     ctx: Arc<CudaContext>,
     stream: Arc<CudaStream>,
     handle: lt::Handle,
-    k: Kernels,
+    k: Functions,
     m: Model,
     b: Buffers,
     /// Each product's algorithm for each batch size, picked at its first run there.
@@ -459,8 +460,9 @@ pub struct SmartTurn {
 
 impl SmartTurn {
     /// The released `smart-turn-v3.2-gpu.onnx` at `path`, its weights and one
-    /// batch's memory on `ctx`'s card, on a stream of its own.
-    pub fn open(path: &Path, ctx: Arc<CudaContext>) -> Result<Self, Error> {
+    /// batch's memory on `ctx`'s card, on a stream of its own, its kernels
+    /// compiled from and kept as `kernels` says.
+    pub fn open(path: &Path, ctx: Arc<CudaContext>, kernels: &Kernels) -> Result<Self, Error> {
         let file = std::fs::read(path)
             .map_err(|e| Error::Model(path.display().to_string(), e.to_string()))?;
         let w = Weights::read(&file).map_err(|e| Error::Model(path.display().to_string(), e))?;
@@ -479,10 +481,16 @@ impl SmartTurn {
                 .alloc_zeros::<u8>(voxasr_backend_cuda::WORKSPACE)
                 .map_err(cuda)?,
         };
-        let module = voxasr_backend_cuda::module(&ctx, "smart_turn.cu", "", SMART_TURN_CU, None)
-            .map_err(cuda)?;
+        let module = voxasr_backend_cuda::module_in(
+            &ctx,
+            "smart_turn.cu",
+            SMART_TURN_CU,
+            &kernels.include,
+            &kernels.cache,
+        )
+        .map_err(cuda)?;
         let f = |name: &str| module.load_function(name).map_err(cuda);
-        let k = Kernels {
+        let k = Functions {
             im2col1: f("im2col1")?,
             im2col2: f("im2col2")?,
             bias_gelu: f("bias_gelu")?,

@@ -16,6 +16,7 @@ use sha2::{Digest, Sha256};
 use voxasr_engine::voice::{FRAME, Frame, Vad};
 use voxasr_model::onnx::{self, Tensor, Values};
 
+use super::Kernels;
 use crate::Error;
 
 const SILERO_CU: &str = include_str!("../../kernels/silero.cu");
@@ -269,7 +270,7 @@ impl Stage {
     }
 }
 
-struct Kernels {
+struct Functions {
     silero: CudaFunction,
     stage: CudaFunction,
 }
@@ -279,7 +280,9 @@ pub struct Silero {
     stream: Arc<CudaStream>,
     weights: CudaSlice<f32>,
     offsets: Vec<(&'static str, usize)>,
-    kernels: Option<Kernels>,
+    /// Where its kernel compiles from and is kept.
+    compile: Kernels,
+    kernels: Option<Functions>,
     slots: Slots,
     /// The slots, made at `warm`.
     state: Option<CudaSlice<f32>>,
@@ -298,8 +301,9 @@ fn cuda<E: std::fmt::Display>(e: E) -> Error {
 
 impl Silero {
     /// The released `silero_vad.onnx` at `path`, its weights on `ctx`'s card,
-    /// on a stream of its own.
-    pub fn open(path: &Path, ctx: Arc<CudaContext>) -> Result<Self, Error> {
+    /// on a stream of its own, its kernel compiled from and kept as `kernels`
+    /// says at its first warm.
+    pub fn open(path: &Path, ctx: Arc<CudaContext>, kernels: &Kernels) -> Result<Self, Error> {
         let file = std::fs::read(path)
             .map_err(|e| Error::Model(path.display().to_string(), e.to_string()))?;
         let w = Weights::read(&file).map_err(|e| Error::Model(path.display().to_string(), e))?;
@@ -311,6 +315,7 @@ impl Silero {
             stream,
             weights,
             offsets,
+            compile: kernels.clone(),
             kernels: None,
             slots: Slots::default(),
             state: None,
@@ -322,15 +327,21 @@ impl Silero {
         })
     }
 
-    fn kernels(&mut self) -> Result<&Kernels, Error> {
+    fn kernels(&mut self) -> Result<&Functions, Error> {
         if self.kernels.is_none() {
             let mut header = format!("#define LANES {LANES}\n#define THREADS {THREADS}\n");
             for (name, at) in &self.offsets {
                 header.push_str(&format!("#define {name} {at}\n"));
             }
-            let m = voxasr_backend_cuda::module(&self.ctx, "silero.cu", &header, SILERO_CU, None)
-                .map_err(cuda)?;
-            self.kernels = Some(Kernels {
+            let m = voxasr_backend_cuda::module_in(
+                &self.ctx,
+                "silero.cu",
+                &format!("{header}{SILERO_CU}"),
+                &self.compile.include,
+                &self.compile.cache,
+            )
+            .map_err(cuda)?;
+            self.kernels = Some(Functions {
                 silero: m.load_function("silero").map_err(cuda)?,
                 stage: m.load_function("silero_stage").map_err(cuda)?,
             });

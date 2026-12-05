@@ -1,5 +1,5 @@
 [package]
-description = "VoxASR's turn models on ONNX Runtime: Smart Turn v3.2, the engine's scorer, and Silero VAD v6.2.3, its voice detector"
+description = "VoxASR's turn models on its own CUDA kernels: Smart Turn v3.2, the engine's scorer, and Silero VAD v6.2.3, its voice detector"
 edition.workspace = true
 license.workspace = true
 name = "voxasr-turn"
@@ -16,10 +16,12 @@ workspace = true
 [features]
 # Against the released models, named by VOXASR_SMART_TURN and VOXASR_SILERO_VAD; run on the GPU machine, never in CI.
 gpu = []
+# The models on ONNX Runtime: for tests, and beside the fake backend.
+ort = ["dep:ort"]
 
 [dependencies]
 cudarc.workspace = true
-ort.workspace = true
+ort = { workspace = true, optional = true }
 rayon.workspace = true
 realfft.workspace = true
 sha2.workspace = true

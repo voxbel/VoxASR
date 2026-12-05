@@ -1,21 +1,29 @@
 //! Turn models for the engine: the scorer and the voice detector its pause
-//! counts on.
+//! counts on, on VoxASR's own kernels (`cuda`). Their ONNX Runtime versions,
+//! for tests and beside the fake backend, are behind the `ort` feature.
 
+#[cfg(feature = "ort")]
 use std::path::Path;
 
+#[cfg(feature = "ort")]
 use ort::session::Session;
+#[cfg(feature = "ort")]
 use ort::session::builder::GraphOptimizationLevel;
 
 pub mod cuda;
 pub mod features;
+#[cfg(feature = "ort")]
 pub mod silero;
 pub mod smart_turn;
 
+#[cfg(feature = "ort")]
 pub use silero::Silero;
+#[cfg(feature = "ort")]
 pub use smart_turn::SmartTurn;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[cfg(feature = "ort")]
     #[error("ONNX Runtime: {0}")]
     Ort(String),
     #[error("{0}: {1}")]
@@ -24,7 +32,8 @@ pub enum Error {
     Cuda(String),
 }
 
-/// Where a model runs.
+/// Where a model runs on ONNX Runtime.
+#[cfg(feature = "ort")]
 #[derive(Debug, Clone, Copy)]
 pub enum Device {
     Cpu {
@@ -39,6 +48,7 @@ pub enum Device {
 }
 
 /// ONNX Runtime from its library at `dylib`, before any model opens.
+#[cfg(feature = "ort")]
 pub fn init(dylib: &Path) -> Result<(), Error> {
     ort::init_from(dylib)
         .map_err(ort)?
@@ -48,6 +58,7 @@ pub fn init(dylib: &Path) -> Result<(), Error> {
 }
 
 /// The model at `path` on `device`; ONNX Runtime must be initialised.
+#[cfg(feature = "ort")]
 fn session(path: &Path, device: Device) -> Result<Session, Error> {
     let mut b = Session::builder()
         .map_err(ort)?
@@ -73,6 +84,7 @@ fn session(path: &Path, device: Device) -> Result<Session, Error> {
         .map_err(|e| Error::Model(path.display().to_string(), e.to_string()))
 }
 
+#[cfg(feature = "ort")]
 fn ort<E: std::fmt::Display>(e: E) -> Error {
     Error::Ort(e.to_string())
 }

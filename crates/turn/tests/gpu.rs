@@ -1,21 +1,43 @@
 //! The released model, `smart-turn-v3.2-gpu.onnx` (pipecat-ai/smart-turn-v3 at f766f81d), named by
 //! VOXASR_SMART_TURN, against Smart Turn's own path (`tests/fixtures/reference.json`). Behind the `gpu`
 //! feature and run with `cargo nextest run --profile gpu --features gpu -p voxasr-turn`; the default
-//! nextest profile filters this binary out, so CI builds it and never runs it. Needs ORT_DYLIB_PATH.
+//! nextest profile filters this binary out, so CI builds it and never runs it. The tests that read against
+//! ONNX Runtime are behind the `ort` feature as well and need ORT_DYLIB_PATH; the rest need no ONNX Runtime.
 #![cfg(feature = "gpu")]
 
 use std::path::{Path, PathBuf};
+#[cfg(feature = "ort")]
 use std::sync::Once;
 
+#[cfg(feature = "ort")]
 use serde_json::Value;
+#[cfg(feature = "ort")]
 use voxasr_engine::scorer::{Ask, Scorer};
+#[cfg(feature = "ort")]
 use voxasr_turn::{Device, Silero, SmartTurn};
+
+/// The turn kernels' CUDA headers, from VOXASR_CUDA_INCLUDE or `$CUDA_HOME/include`, and their cubin cache, from
+/// VOXASR_CUBIN_CACHE or a directory under the system's temporary one.
+fn kernels() -> voxasr_turn::cuda::Kernels {
+    voxasr_turn::cuda::Kernels {
+        include: std::env::var_os("VOXASR_CUDA_INCLUDE").map_or_else(
+            || {
+                PathBuf::from(std::env::var("CUDA_HOME").expect("VOXASR_CUDA_INCLUDE or CUDA_HOME"))
+                    .join("include")
+            },
+            PathBuf::from,
+        ),
+        cache: std::env::var_os("VOXASR_CUBIN_CACHE")
+            .map_or_else(|| std::env::temp_dir().join("voxasr-cubins"), PathBuf::from),
+    }
+}
 
 #[path = "gpu/silero_kernel.rs"]
 mod silero_kernel;
 #[path = "gpu/smart_turn_kernel.rs"]
 mod smart_turn_kernel;
 
+#[cfg(feature = "ort")]
 fn init() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
@@ -25,17 +47,20 @@ fn init() {
     });
 }
 
+#[cfg(feature = "ort")]
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures")
         .join(name)
 }
 
+#[cfg(feature = "ort")]
 fn reference() -> Value {
     serde_json::from_str(&std::fs::read_to_string(fixture("reference.json")).unwrap()).unwrap()
 }
 
 /// A reference window's audio: its clip's samples `from..to`, at 16 kHz.
+#[cfg(feature = "ort")]
 fn audio(w: &Value) -> Vec<f32> {
     let clip = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../backend-ort/tests/fixtures/librispeech")
@@ -51,6 +76,7 @@ fn audio(w: &Value) -> Vec<f32> {
         .collect()
 }
 
+#[cfg(feature = "ort")]
 fn ask(audio: Vec<f32>) -> Ask {
     Ask {
         stream: 1,
@@ -61,6 +87,7 @@ fn ask(audio: Vec<f32>) -> Ask {
 
 /// The scorer with the released model, `smart-turn-v3.2-gpu.onnx` (pipecat-ai/smart-turn-v3 at
 /// f766f81d), named by VOXASR_SMART_TURN: the authors' probabilities, in one batch and one at a time.
+#[cfg(feature = "ort")]
 #[test]
 fn the_released_model_scores_as_its_authors_run_it() {
     init();
@@ -124,6 +151,7 @@ fn windows() -> Vec<Vec<f32>> {
 
 /// The scorer's CUDA provider, on card VOXASR_CUDA_DEVICE (0 by default): the CPU provider's
 /// probability for every window, within 1e-4, in one batch and one at a time.
+#[cfg(feature = "ort")]
 #[test]
 fn the_cuda_provider_scores_as_the_cpu_one() {
     init();
@@ -167,6 +195,7 @@ fn the_cuda_provider_scores_as_the_cpu_one() {
 /// VOXASR_SILERO_VAD: the offline harness's probabilities (`tests/fixtures/vad_reference.json`), on the
 /// CPU and on the card named by VOXASR_CUDA_DEVICE (0 if unset), the streams' frames interleaved in calls
 /// of one to three frames a stream as ticks hand them over.
+#[cfg(feature = "ort")]
 #[test]
 fn the_released_detector_hears_as_the_offline_harness_does() {
     use voxasr_engine::voice::{FRAME, Frame, Vad};
@@ -243,5 +272,37 @@ fn the_released_detector_hears_as_the_offline_harness_does() {
             }
         }
         eprintln!("{device:?}: worst difference {worst:e} over {call} calls");
+    }
+}
+
+/// Each turn model's kernels compile with the headers it is given into the cubin cache it is given, and none
+/// elsewhere: an empty cache directory of the test's own holds cubins once each has opened and warmed.
+#[test]
+fn the_turn_models_keep_their_kernels_in_the_cache_they_are_given() {
+    use voxasr_engine::scorer::Scorer as _;
+    use voxasr_engine::voice::Vad as _;
+    let card = std::env::var("VOXASR_CUDA_DEVICE").map_or(0, |d| d.parse().unwrap());
+    for model in ["smart-turn", "silero"] {
+        let cache =
+            std::env::temp_dir().join(format!("voxasr-turn-cubins-{model}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&cache);
+        std::fs::create_dir_all(&cache).unwrap();
+        let k = voxasr_turn::cuda::Kernels {
+            cache: cache.clone(),
+            ..kernels()
+        };
+        let ctx = cudarc::driver::CudaContext::new(card).unwrap();
+        if model == "smart-turn" {
+            let path = std::env::var("VOXASR_SMART_TURN").expect("VOXASR_SMART_TURN");
+            let mut st = voxasr_turn::cuda::SmartTurn::open(Path::new(&path), ctx, &k).unwrap();
+            st.warm(&[1]).unwrap();
+        } else {
+            let path = std::env::var("VOXASR_SILERO_VAD").expect("VOXASR_SILERO_VAD");
+            let mut vad = voxasr_turn::cuda::Silero::open(Path::new(&path), ctx, &k).unwrap();
+            vad.warm(&[1]).unwrap();
+        }
+        let held = std::fs::read_dir(&cache).unwrap().count();
+        std::fs::remove_dir_all(&cache).unwrap();
+        assert!(held > 0, "{model}: nothing in the cache it was given");
     }
 }

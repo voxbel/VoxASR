@@ -256,13 +256,19 @@ fn the_card_refuses_what_the_cuda_backend_refuses() {
 }
 
 /// The turn models run where the backend runs: on the cuda backend's card,
-/// and beside the fake backend on ONNX Runtime's CPU provider.
+/// with its CUDA headers and cubin cache, and beside the fake backend on ONNX
+/// Runtime's CPU provider.
 #[test]
 fn the_turn_models_run_on_the_backends_card() {
-    let on_card = turn_device(&on("NVIDIA L4", (8, 9))).unwrap();
-    assert!(
-        matches!(on_card, voxasr_turn::Device::Cuda { device_id: 3 }),
-        "{on_card:?}"
+    assert_eq!(
+        turn_place(&on("NVIDIA L4", (8, 9))),
+        TurnPlace::Card {
+            device: 3,
+            kernels: voxasr_turn::cuda::Kernels {
+                include: "include".into(),
+                cache: "cubins".into(),
+            },
+        }
     );
     #[cfg(feature = "fake")]
     {
@@ -271,11 +277,7 @@ fn the_turn_models_run_on_the_backends_card() {
             fp8: true,
             ..Default::default()
         });
-        let on_cpu = turn_device(&fake).unwrap();
-        assert!(
-            matches!(on_cpu, voxasr_turn::Device::Cpu { threads: 4 }),
-            "{on_cpu:?}"
-        );
+        assert_eq!(turn_place(&fake), TurnPlace::OrtCpu { threads: 4 });
     }
 }
 

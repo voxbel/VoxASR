@@ -20,7 +20,7 @@ workspace = true
 [features]
 # The scripted backend behind `serve --fake`, and `fake-package`, for the
 # server's tests and the client conformance harness.
-fake = ["voxasr-engine/fake", "voxasr-model/fake"]
+fake = ["voxasr-engine/fake", "voxasr-model/fake", "voxasr-turn/ort"]
 # The engine's NVTX ranges, for Nsight Systems. Off by default and out of the image's build.
 nvtx = ["voxasr-engine/nvtx"]
 # jemalloc is the global allocator: under calls that come and go, glibc
@@ -37,6 +37,7 @@ axum = { version = "0.8.9", default-features = false, features = [
   "ws",
 ] }
 clap = { version = "4.6", features = ["derive", "env"] }
+cudarc.workspace = true
 flate2 = { version = "1.1.10", default-features = false, features = [
   "rust_backend",
 ] }

@@ -2274,19 +2274,10 @@ async fn serve(args: &[&str]) -> (bool, String) {
 
 /// With no card the cuda backend runs on (no CUDA device 64 on any host, with a
 /// driver or without), the start is refused naming why, before the package is
-/// opened, and names no CPU path, though ONNX Runtime's library is there for
-/// the turn models.
+/// opened, and names no CPU path.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_start_with_no_usable_card_is_refused_naming_why() {
-    let (ok, err) = serve(&[
-        "--cuda-device",
-        "64",
-        "--cuda-include",
-        "/inc",
-        "--ort-dylib",
-        "o",
-    ])
-    .await;
+    let (ok, err) = serve(&["--cuda-device", "64", "--cuda-include", "/inc"]).await;
     assert!(!ok, "{err}");
     assert!(err.contains("no card the cuda backend runs on"), "{err}");
     assert!(

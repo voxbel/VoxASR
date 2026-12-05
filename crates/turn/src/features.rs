@@ -178,7 +178,7 @@ impl Whisper {
 }
 
 /// The blocks each of `n` windows is split into on a pool of `threads`: the most of 1, 2, 4 and 8 that leave a
-/// thread for each task. A window on one thread takes about 1.6 times as long when its core's other hardware thread
+/// thread for each task. A window on one thread is slower when its core's other hardware thread
 /// runs another, and a step takes as long as its slowest window: with fewer windows than threads, which threads run
 /// them decides the step's time. More tasks than threads leave some threads two, and splitting costs a copy, so a
 /// batch with a window a thread keeps windows whole.

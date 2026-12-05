@@ -22,6 +22,7 @@ import onnx
 from onnx import TensorProto, helper, numpy_helper
 
 OPSET = 17
+IR_VERSION = 13
 
 
 def constant(output: str, array: np.ndarray, own_name: str, raw: bool) -> onnx.NodeProto:
@@ -94,7 +95,8 @@ def model() -> onnx.ModelProto:
         [helper.make_tensor_value_info("y", TensorProto.FLOAT, [2, 3])],
         inits,
     )
-    m = helper.make_model(graph, opset_imports=[helper.make_opsetid("", OPSET)])
+    # A fixed IR version, so the bytes do not move with the installed onnx's default.
+    m = helper.make_model(graph, opset_imports=[helper.make_opsetid("", OPSET)], ir_version=IR_VERSION)
     return m
 
 

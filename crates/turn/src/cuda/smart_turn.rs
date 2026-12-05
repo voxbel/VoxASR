@@ -12,7 +12,6 @@ use std::sync::Arc;
 use cudarc::driver::{
     CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg,
 };
-use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 use voxasr_backend_cuda::lt;
 use voxasr_engine::scorer::{Ask, Scorer};
@@ -21,7 +20,7 @@ use voxasr_model::onnx::{self, Tensor, Values};
 use super::Kernels;
 use crate::Error;
 use crate::features::{FRAMES, N_MELS, Whisper};
-use crate::smart_turn::{BATCH, batched, warm_batches, window};
+use crate::smart_turn::{BATCH, batched, features, warm_batches};
 
 const SMART_TURN_CU: &str = include_str!("../../kernels/smart_turn.cu");
 /// The attention kernel's queries a block and threads a query (QT and SPLIT).
@@ -564,13 +563,7 @@ impl SmartTurn {
         if n == 0 {
             return Ok(Vec::new());
         }
-        let per = N_MELS * FRAMES;
-        let mut input = vec![0.0f32; n * per];
-        input
-            .par_chunks_mut(per)
-            .zip(turns.par_iter())
-            .for_each(|(dst, audio)| dst.copy_from_slice(&self.whisper.log_mel(&window(audio))));
-        self.features_run(&input)
+        self.features_run(&features(&self.whisper, turns))
     }
 
     /// One run over a batch's Whisper features, `[n][N_MELS][FRAMES]` with n at most

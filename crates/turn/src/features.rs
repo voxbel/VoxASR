@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use rayon::prelude::*;
 use realfft::{RealFftPlanner, RealToComplex};
 
 pub const RATE: usize = 16_000;
@@ -11,6 +12,11 @@ pub const SAMPLES: usize = 8 * RATE;
 pub const N_MELS: usize = 80;
 /// Frames in `SAMPLES`: the centred STFT's 801 less its last.
 pub const FRAMES: usize = SAMPLES / HOP;
+/// Frames one task of [`Whisper::log_mels`] computes: an eighth of a window, so even one window spreads over eight
+/// threads, and a thread that shares its core with another task holds up a block, not a whole window.
+const BLOCK: usize = 100;
+const BLOCKS: usize = FRAMES / BLOCK;
+const _: () = assert!(BLOCKS * BLOCK == FRAMES);
 const N_FFT: usize = 400;
 const HOP: usize = 160;
 const BINS: usize = N_FFT / 2 + 1;
@@ -52,6 +58,51 @@ impl Whisper {
     pub fn log_mel(&self, audio: &[f32]) -> Vec<f32> {
         assert_eq!(audio.len(), SAMPLES, "a window is 8 s");
         let x = normalise(audio);
+        let mut out = vec![0.0f32; N_MELS * FRAMES];
+        let peak = self.frames(&x, 0, &mut out);
+        floored(&mut out, peak);
+        out
+    }
+
+    /// [`Whisper::log_mel`] of each of `windows`, `[n][N_MELS][FRAMES]`, its bits the same: each window's frames
+    /// in blocks of [`BLOCK`] across rayon's pool, then each window's floor from its own peak.
+    pub fn log_mels(&self, windows: &[&[f32]]) -> Vec<f32> {
+        let per = N_MELS * FRAMES;
+        let xs: Vec<Vec<f32>> = windows
+            .par_iter()
+            .map(|w| {
+                assert_eq!(w.len(), SAMPLES, "a window is 8 s");
+                normalise(w)
+            })
+            .collect();
+        let blocks: Vec<(Vec<f32>, f32)> = (0..xs.len() * BLOCKS)
+            .into_par_iter()
+            .map(|i| {
+                let mut block = vec![0.0f32; N_MELS * BLOCK];
+                let peak = self.frames(&xs[i / BLOCKS], i % BLOCKS * BLOCK, &mut block);
+                (block, peak)
+            })
+            .collect();
+        let mut out = vec![0.0f32; xs.len() * per];
+        out.par_chunks_mut(per)
+            .zip(blocks.par_chunks(BLOCKS))
+            .for_each(|(dst, blocks)| {
+                let peak = blocks.iter().map(|b| b.1).fold(f32::NEG_INFINITY, f32::max);
+                for (b, (block, _)) in blocks.iter().enumerate() {
+                    for m in 0..N_MELS {
+                        dst[m * FRAMES + b * BLOCK..][..BLOCK]
+                            .copy_from_slice(&block[m * BLOCK..][..BLOCK]);
+                    }
+                }
+                floored(dst, peak);
+            });
+        out
+    }
+
+    /// The log10 mel energies of the normalised window `x`'s frames `from..`, as many as fill `out`
+    /// (`[N_MELS][out.len() / N_MELS]`); their largest.
+    fn frames(&self, x: &[f32], from: usize, out: &mut [f32]) -> f32 {
+        let len = out.len() / N_MELS;
         // `center=True`, `pad_mode="reflect"`.
         let pad = N_FFT / 2;
         let at = |i: isize| -> f32 {
@@ -69,9 +120,8 @@ impl Whisper {
         let mut spectrum = self.fft.make_output_vec();
         let mut scratch = self.fft.make_scratch_vec();
         let mut power = vec![0.0f64; BINS];
-        let mut out = vec![0.0f32; N_MELS * FRAMES];
         let mut peak = f32::NEG_INFINITY;
-        for t in 0..FRAMES {
+        for (j, t) in (from..from + len).enumerate() {
             let start = (t * HOP) as isize - pad as isize;
             for (k, v) in frame.iter_mut().enumerate() {
                 *v = at(start + k as isize) * self.window[k];
@@ -92,15 +142,19 @@ impl Whisper {
                     .map(|(w, p)| w * p)
                     .sum();
                 let v = mel.max(1e-10).log10() as f32;
-                out[m * FRAMES + t] = v;
+                out[m * len + j] = v;
                 peak = peak.max(v);
             }
         }
-        let floor = peak - 8.0;
-        for v in &mut out {
-            *v = (v.max(floor) + 4.0) / 4.0;
-        }
-        out
+        peak
+    }
+}
+
+/// Whisper's dynamic range and scale: each value at least `peak` less 8, then `(v + 4) / 4`.
+fn floored(out: &mut [f32], peak: f32) {
+    let floor = peak - 8.0;
+    for v in out {
+        *v = (v.max(floor) + 4.0) / 4.0;
     }
 }
 

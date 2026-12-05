@@ -2,9 +2,7 @@
 //! engine's scorer: each ask's turn audio, zeros in front to 8 s or its last 8 s, through Whisper's
 //! features, a tick's asks in runs of at most [`BATCH`].
 
-use rayon::prelude::*;
-
-use crate::features::{SAMPLES, Whisper};
+use crate::features::{SAMPLES, Whisper, blocks};
 
 #[cfg(feature = "ort")]
 mod onnx;
@@ -35,11 +33,13 @@ pub fn window(audio: &[f32]) -> Vec<f32> {
     w
 }
 
-/// Smart Turn's input for `turns`: each one's [`window`]'s Whisper features, `[n][N_MELS][FRAMES]`.
+/// Smart Turn's input for `turns`: each one's [`window`]'s Whisper features, `[n][N_MELS][FRAMES]`, as
+/// [`Whisper::log_mels`] gives them.
 pub fn features(whisper: &Whisper, turns: &[&[f32]]) -> Vec<f32> {
-    let windows: Vec<Vec<f32>> = turns.par_iter().map(|a| window(a)).collect();
-    let windows: Vec<&[f32]> = windows.iter().map(Vec::as_slice).collect();
-    whisper.log_mels(&windows)
+    let n = turns.len();
+    whisper.log_mels_of(n, blocks(n, rayon::current_num_threads()), |i| {
+        window(turns[i])
+    })
 }
 
 /// The runs warming at `sizes` takes: each size in batches of at most

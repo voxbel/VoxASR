@@ -68,3 +68,60 @@ fn the_pinned_hash_is_the_dockerfiles() {
         .collect();
     assert_eq!(pins, [SHA256]);
 }
+
+fn frames(streams: &[u64]) -> Vec<Frame> {
+    streams
+        .iter()
+        .map(|&stream| Frame {
+            stream,
+            audio: vec![0.0; FRAME],
+        })
+        .collect()
+}
+
+/// A call's frames run stream by stream, each stream's in its order, the streams in the order their first
+/// frames came; `order` maps each frame of the launch back to its place in the call.
+#[test]
+fn a_calls_frames_run_stream_by_stream_in_their_order() {
+    let mut slots = Slots::new(4);
+    let call = Call::plan(&mut slots, &frames(&[2, 1, 2, 3, 1]));
+    assert_eq!(call.lanes, [[0, 0, 2], [1, 2, 2], [2, 4, 1]]);
+    assert_eq!(call.order, [0, 2, 1, 4, 3]);
+    assert!(call.refused.is_empty());
+}
+
+/// A stream with no slot left is heard as silence and takes no other stream's; the streams holding slots
+/// keep theirs.
+#[test]
+fn a_stream_past_the_slots_is_refused_and_takes_none() {
+    let mut slots = Slots::new(1);
+    let call = Call::plan(&mut slots, &frames(&[7, 8, 7]));
+    assert_eq!(call.lanes, [[0, 0, 2]]);
+    assert_eq!(call.order, [0, 2]);
+    assert_eq!(call.refused, [8]);
+    let call = Call::plan(&mut slots, &frames(&[8, 7]));
+    assert_eq!(call.lanes, [[0, 0, 1]]);
+    assert_eq!(call.order, [1]);
+    assert_eq!(call.refused, [8]);
+}
+
+/// Before the detector warms it has no slots: every stream is refused.
+#[test]
+fn before_a_warm_every_stream_is_refused() {
+    let call = Call::plan(&mut Slots::default(), &frames(&[1, 2, 1]));
+    assert!(call.lanes.is_empty() && call.order.is_empty());
+    assert_eq!(call.refused, [1, 2]);
+}
+
+/// `forget` frees a stream's slot for the next stream; a stream id seen again takes a slot afresh.
+#[test]
+fn forget_frees_the_slot() {
+    let mut slots = Slots::new(1);
+    assert_eq!(slots.get(7), Some(0));
+    assert_eq!(slots.get(8), None);
+    assert_eq!(slots.forget(7), Some(0));
+    assert_eq!(slots.forget(7), None);
+    assert_eq!(slots.get(8), Some(0));
+    assert_eq!(slots.forget(8), Some(0));
+    assert_eq!(slots.get(7), Some(0));
+}

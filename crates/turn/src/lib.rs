@@ -20,6 +20,8 @@ pub enum Error {
     Ort(String),
     #[error("{0}: {1}")]
     Model(String, String),
+    #[error("CUDA: {0}")]
+    Cuda(String),
 }
 
 /// Where a model runs.

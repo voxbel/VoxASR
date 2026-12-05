@@ -2,3 +2,5 @@
 //! context, each on its own CUDA stream.
 
 pub mod silero;
+
+pub use silero::Silero;

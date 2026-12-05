@@ -6,6 +6,7 @@ use std::path::Path;
 use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 
+pub mod cuda;
 pub mod features;
 pub mod silero;
 pub mod smart_turn;

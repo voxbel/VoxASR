@@ -1,4 +1,4 @@
-//! Whisper's features for a batch of windows against each window's own `log_mel`, bit for bit: the public
+//! Smart Turn's features for a batch of 8 s turns against each one's own `log_mel`, bit for bit: the public
 //! LibriSpeech windows of `tests/fixtures/reference.json`, and windows that put the peak, the floor and the block
 //! edges where a batch could get them wrong.
 
@@ -56,7 +56,7 @@ fn edge_windows() -> Vec<Vec<f32>> {
 
 fn assert_bits(whisper: &Whisper, windows: &[Vec<f32>]) {
     let refs: Vec<&[f32]> = windows.iter().map(Vec::as_slice).collect();
-    let got = whisper.log_mels(&refs);
+    let got = features(whisper, &refs);
     let per = N_MELS * FRAMES;
     assert_eq!(got.len(), windows.len() * per, "{} windows", windows.len());
     for (i, w) in windows.iter().enumerate() {
@@ -105,7 +105,7 @@ fn a_windows_peak_and_floor_are_its_own_wherever_they_fall() {
 /// An empty batch has no features.
 #[test]
 fn no_windows_no_features() {
-    assert!(Whisper::new().log_mels(&[]).is_empty());
+    assert!(features(&Whisper::new(), &[]).is_empty());
 }
 
 /// Turns shorter than a window, exactly one and longer, alone and together: each one's features are the

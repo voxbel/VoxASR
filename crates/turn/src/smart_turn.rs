@@ -43,8 +43,8 @@ fn windowed(audio: &[f32]) -> Cow<'_, [f32]> {
     Cow::Owned(w)
 }
 
-/// Smart Turn's input for `turns`: each one's [`window`]'s Whisper features, `[n][N_MELS][FRAMES]`, as
-/// [`Whisper::log_mels`] gives them.
+/// Smart Turn's input for `turns`: each one's [`window`]'s Whisper features, `[n][N_MELS][FRAMES]`, across
+/// rayon's pool.
 pub fn features(whisper: &Whisper, turns: &[&[f32]]) -> Vec<f32> {
     let n = turns.len();
     whisper.log_mels_of(n, blocks(n, rayon::current_num_threads()), |i| {

@@ -1,9 +1,8 @@
 //! Whisper's log-mel features as Smart Turn's authors compute them: transformers'
 //! `WhisperFeatureExtractor` on its numpy path (`audio_utils.spectrogram`), with `do_normalize`.
 
-use std::sync::Arc;
-
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use rayon::prelude::*;
 use realfft::{RealFftPlanner, RealToComplex};
@@ -14,7 +13,7 @@ pub const SAMPLES: usize = 8 * RATE;
 pub const N_MELS: usize = 80;
 /// Frames in `SAMPLES`: the centred STFT's 801 less its last.
 pub const FRAMES: usize = SAMPLES / HOP;
-/// The most blocks [`Whisper::log_mels`] splits a window into: an eighth of a window, 100 frames, the least one task
+/// The most blocks `Whisper::log_mels_of` splits a window into: an eighth of a window, 100 frames, the least one task
 /// computes.
 const MAX_BLOCKS: usize = 8;
 const _: () = assert!(FRAMES.is_multiple_of(MAX_BLOCKS));
@@ -65,18 +64,9 @@ impl Whisper {
         out
     }
 
-    /// [`Whisper::log_mel`] of each of `windows`, `[n][N_MELS][FRAMES]`, its bits the same, across rayon's pool:
-    /// each window in as many blocks of frames as give the pool a task a thread (see [`blocks`]), then each window's
-    /// floor from its own peak.
-    pub fn log_mels(&self, windows: &[&[f32]]) -> Vec<f32> {
-        let n = windows.len();
-        self.log_mels_of(n, blocks(n, rayon::current_num_threads()), |i| {
-            Cow::Borrowed(windows[i])
-        })
-    }
-
-    /// [`Whisper::log_mels`] of the `n` windows `window(i)` makes, each in `blocks` blocks, a divisor of
-    /// [`MAX_BLOCKS`]. A window is made, normalised and, whole, computed in one task.
+    /// [`Whisper::log_mel`] of each of the `n` windows `window(i)` makes, `[n][N_MELS][FRAMES]`, its bits the same,
+    /// across rayon's pool: each window in `blocks` blocks of frames, a divisor of [`MAX_BLOCKS`], then each
+    /// window's floor from its own peak. A window is made, normalised and, whole, computed in one task.
     pub(crate) fn log_mels_of<'a>(
         &self,
         n: usize,

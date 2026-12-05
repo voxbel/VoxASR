@@ -12,11 +12,10 @@ pub const SAMPLES: usize = 8 * RATE;
 pub const N_MELS: usize = 80;
 /// Frames in `SAMPLES`: the centred STFT's 801 less its last.
 pub const FRAMES: usize = SAMPLES / HOP;
-/// Frames one task of [`Whisper::log_mels`] computes: an eighth of a window, so even one window spreads over eight
-/// threads, and a thread that shares its core with another task holds up a block, not a whole window.
-const BLOCK: usize = 100;
-const BLOCKS: usize = FRAMES / BLOCK;
-const _: () = assert!(BLOCKS * BLOCK == FRAMES);
+/// The most blocks [`Whisper::log_mels`] splits a window into: an eighth of a window, 100 frames, the least one task
+/// computes.
+const MAX_BLOCKS: usize = 8;
+const _: () = assert!(FRAMES % MAX_BLOCKS == 0);
 const N_FFT: usize = 400;
 const HOP: usize = 160;
 const BINS: usize = N_FFT / 2 + 1;
@@ -64,34 +63,47 @@ impl Whisper {
         out
     }
 
-    /// [`Whisper::log_mel`] of each of `windows`, `[n][N_MELS][FRAMES]`, its bits the same: each window's frames
-    /// in blocks of [`BLOCK`] across rayon's pool, then each window's floor from its own peak.
+    /// [`Whisper::log_mel`] of each of `windows`, `[n][N_MELS][FRAMES]`, its bits the same, across rayon's pool:
+    /// each window in as many blocks of frames as give the pool a task a thread (see [`blocks`]), then each window's
+    /// floor from its own peak.
     pub fn log_mels(&self, windows: &[&[f32]]) -> Vec<f32> {
+        self.log_mels_in(windows, blocks(windows.len(), rayon::current_num_threads()))
+    }
+
+    /// [`Whisper::log_mels`] with each window in `blocks` blocks, a divisor of [`MAX_BLOCKS`].
+    fn log_mels_in(&self, windows: &[&[f32]], blocks: usize) -> Vec<f32> {
+        assert!(MAX_BLOCKS % blocks == 0, "{blocks} blocks");
+        for w in windows {
+            assert_eq!(w.len(), SAMPLES, "a window is 8 s");
+        }
         let per = N_MELS * FRAMES;
-        let xs: Vec<Vec<f32>> = windows
-            .par_iter()
-            .map(|w| {
-                assert_eq!(w.len(), SAMPLES, "a window is 8 s");
-                normalise(w)
-            })
-            .collect();
-        let blocks: Vec<(Vec<f32>, f32)> = (0..xs.len() * BLOCKS)
+        let mut out = vec![0.0f32; windows.len() * per];
+        if blocks == 1 {
+            out.par_chunks_mut(per)
+                .zip(windows.par_iter())
+                .for_each(|(dst, w)| {
+                    let peak = self.frames(&normalise(w), 0, dst);
+                    floored(dst, peak);
+                });
+            return out;
+        }
+        let len = FRAMES / blocks;
+        let xs: Vec<Vec<f32>> = windows.par_iter().map(|w| normalise(w)).collect();
+        let parts: Vec<(Vec<f32>, f32)> = (0..xs.len() * blocks)
             .into_par_iter()
             .map(|i| {
-                let mut block = vec![0.0f32; N_MELS * BLOCK];
-                let peak = self.frames(&xs[i / BLOCKS], i % BLOCKS * BLOCK, &mut block);
-                (block, peak)
+                let mut part = vec![0.0f32; N_MELS * len];
+                let peak = self.frames(&xs[i / blocks], i % blocks * len, &mut part);
+                (part, peak)
             })
             .collect();
-        let mut out = vec![0.0f32; xs.len() * per];
         out.par_chunks_mut(per)
-            .zip(blocks.par_chunks(BLOCKS))
-            .for_each(|(dst, blocks)| {
-                let peak = blocks.iter().map(|b| b.1).fold(f32::NEG_INFINITY, f32::max);
-                for (b, (block, _)) in blocks.iter().enumerate() {
+            .zip(parts.par_chunks(blocks))
+            .for_each(|(dst, parts)| {
+                let peak = parts.iter().map(|p| p.1).fold(f32::NEG_INFINITY, f32::max);
+                for (b, (part, _)) in parts.iter().enumerate() {
                     for m in 0..N_MELS {
-                        dst[m * FRAMES + b * BLOCK..][..BLOCK]
-                            .copy_from_slice(&block[m * BLOCK..][..BLOCK]);
+                        dst[m * FRAMES + b * len..][..len].copy_from_slice(&part[m * len..][..len]);
                     }
                 }
                 floored(dst, peak);
@@ -148,6 +160,17 @@ impl Whisper {
         }
         peak
     }
+}
+
+/// The blocks each of `n` windows is split into on a pool of `threads`: the fewest of 1, 2, 4 and 8 that make a task
+/// a thread, or 8. A window on one thread takes about 1.6 times as long when its core's other hardware thread runs
+/// another, and a step takes as long as its slowest window: with fewer windows than threads, which threads run them
+/// decides the step's time. Splitting costs a copy, so a batch with a window a thread keeps windows whole.
+fn blocks(n: usize, threads: usize) -> usize {
+    if n == 0 {
+        return 1;
+    }
+    threads.div_ceil(n).next_power_of_two().min(MAX_BLOCKS)
 }
 
 /// Whisper's dynamic range and scale: each value at least `peak` less 8, then `(v + 4) / 4`.
@@ -217,4 +240,71 @@ fn filters() -> Vec<Filter> {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Windows of noise, silence and a click on a block's edge.
+    fn windows() -> Vec<Vec<f32>> {
+        let mut seed = 7u64;
+        let mut out: Vec<Vec<f32>> = (0..5)
+            .map(|_| {
+                (0..SAMPLES)
+                    .map(|_| {
+                        seed = seed
+                            .wrapping_mul(6364136223846793005)
+                            .wrapping_add(1442695040888963407);
+                        ((seed >> 33) as f32 / (1u64 << 31) as f32) - 0.5
+                    })
+                    .collect()
+            })
+            .collect();
+        out.push(vec![0.0; SAMPLES]);
+        let mut click = vec![0.0f32; SAMPLES];
+        click[FRAMES / 2 * HOP] = 0.9;
+        out.push(click);
+        out
+    }
+
+    /// Each window's bits are its own `log_mel`'s whatever blocks it is split into.
+    #[test]
+    fn every_split_gives_each_windows_log_mel_bits() {
+        let whisper = Whisper::new();
+        let windows = windows();
+        let refs: Vec<&[f32]> = windows.iter().map(Vec::as_slice).collect();
+        let per = N_MELS * FRAMES;
+        for blocks in [1, 2, 4, 8] {
+            let got = whisper.log_mels_in(&refs, blocks);
+            for (i, w) in windows.iter().enumerate() {
+                let want = whisper.log_mel(w);
+                let same = got[i * per..(i + 1) * per]
+                    .iter()
+                    .zip(&want)
+                    .all(|(a, b)| a.to_bits() == b.to_bits());
+                assert!(same, "window {i} in {blocks} blocks");
+            }
+        }
+    }
+
+    /// A task a thread where 8 blocks allow it; a window a task once there is one a thread.
+    #[test]
+    fn the_blocks_give_the_pool_a_task_a_thread() {
+        assert_eq!(blocks(0, 48), 1);
+        assert_eq!(blocks(1, 48), 8);
+        assert_eq!(blocks(6, 48), 8);
+        assert_eq!(blocks(7, 48), 8);
+        assert_eq!(blocks(12, 48), 4);
+        assert_eq!(blocks(13, 48), 4);
+        assert_eq!(blocks(16, 48), 4);
+        assert_eq!(blocks(24, 48), 2);
+        assert_eq!(blocks(25, 48), 2);
+        assert_eq!(blocks(47, 48), 2);
+        assert_eq!(blocks(48, 48), 1);
+        assert_eq!(blocks(256, 48), 1);
+        assert_eq!(blocks(4, 8), 2);
+        assert_eq!(blocks(8, 8), 1);
+        assert_eq!(blocks(1, 1), 1);
+    }
 }

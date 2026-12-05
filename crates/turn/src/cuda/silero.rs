@@ -77,7 +77,7 @@ impl Weights {
     }
 
     /// The weights out of a file's tensors, each checked against [`TENSORS`].
-    pub fn from_tensors(tensors: &BTreeMap<String, Tensor>) -> Result<Self, String> {
+    pub(crate) fn from_tensors(tensors: &BTreeMap<String, Tensor>) -> Result<Self, String> {
         TENSORS
             .iter()
             .map(|(name, dims)| {

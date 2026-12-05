@@ -613,28 +613,54 @@ fn the_whole_model_scores_as_onnx_runtimes_cpu_provider_does() {
     );
 }
 
-/// Each of eight windows within 1e-5 of itself alone at every position of a full batch of 256.
+/// Every fixture window within 1e-5 of itself alone at every place of a full batch of 256: batch r
+/// holds window (j + r) mod the count at place j, so the batches over every r put each window at
+/// each place, and every output of each batch is checked.
 #[test]
 fn a_window_scores_within_1e_5_of_itself_alone_anywhere_in_a_full_batch() {
     let all: Vec<Ask> = windows().into_iter().map(ask).collect();
     let mut st = ours();
+    let alone: Vec<f32> = all
+        .iter()
+        .map(|a| st.score(std::slice::from_ref(a))[0])
+        .collect();
     let mut worst = 0.0f32;
-    for (k, one) in all.iter().step_by(all.len() / 8).take(8).enumerate() {
-        let alone = st.score(std::slice::from_ref(one))[0];
-        for place in 0..BATCH {
-            let mut batch: Vec<Ask> = (0..BATCH - 1)
-                .map(|j| all[(j + k) % all.len()].clone())
-                .collect();
-            batch.insert(place, one.clone());
-            let got = st.score(&batch)[place];
-            worst = worst.max((got - alone).abs());
+    for r in 0..all.len() {
+        let batch: Vec<Ask> = (0..BATCH)
+            .map(|j| all[(j + r) % all.len()].clone())
+            .collect();
+        let got = st.score(&batch);
+        assert_eq!(got.len(), BATCH);
+        for (place, g) in got.iter().enumerate() {
+            let k = (place + r) % all.len();
+            worst = worst.max((g - alone[k]).abs());
             assert!(
-                (got - alone).abs() < 1e-5,
-                "window {k} at {place}: {got} against {alone} alone"
+                (g - alone[k]).abs() < 1e-5,
+                "window {k} at {place}: {g} against {} alone",
+                alone[k]
             );
         }
     }
-    eprintln!("worst difference from alone over 8 windows at 256 places: {worst:e}");
+    eprintln!(
+        "worst difference from alone over {} windows at each of {BATCH} places: {worst:e}",
+        all.len()
+    );
+}
+
+/// A run on features that are not whole windows, or on more than a batch of them, is refused, not run.
+#[test]
+fn a_run_on_features_not_whole_windows_or_past_the_batch_is_refused() {
+    let per = N_MELS * FRAMES;
+    let mut st = ours();
+    for len in [per - 1, per + 1, (BATCH + 1) * per] {
+        let e = st.features_run(&vec![0.0; len]).unwrap_err();
+        eprintln!("{len} features: {e}");
+    }
+    let mut theirs = ort(Device::Cpu { threads: 2 });
+    for len in [per - 1, per + 1] {
+        let e = theirs.features_run(vec![0.0; len]).unwrap_err();
+        eprintln!("{len} features, onnx runtime: {e}");
+    }
 }
 
 /// A call of 300 asks, past the batch, gives each ask its own score in its place.

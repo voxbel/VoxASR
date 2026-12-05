@@ -31,14 +31,14 @@ const SCALE: f32 = 0.353_553_38;
 
 /// The released file's SHA-256, as the Dockerfile pins it: the kernels
 /// implement this graph alone, whose MatMul weights carry exporter-made names.
-pub const SHA256: &str = "ab8dc64b88713f90b571c15b714bd1330e6c883cad8763dacf65c9376dc539be";
+pub(crate) const SHA256: &str = "ab8dc64b88713f90b571c15b714bd1330e6c883cad8763dacf65c9376dc539be";
 
 /// Width of the encoder.
 pub const D: usize = 384;
 pub const HEADS: usize = 6;
 pub const HEAD: usize = 64;
 pub const FF: usize = 1536;
-pub const LAYERS: usize = 4;
+pub(crate) const LAYERS: usize = 4;
 /// The encoder's frames after the second convolution.
 pub const T: usize = 400;
 pub const POOL: usize = 256;
@@ -64,7 +64,7 @@ pub fn layer_matmuls(layer: usize) -> [&'static str; 6] {
 }
 
 /// The initializers the kernels read, by name, with their shapes.
-pub fn tensors() -> Vec<(String, Vec<usize>)> {
+pub(crate) fn tensors() -> Vec<(String, Vec<usize>)> {
     let mut t: Vec<(String, Vec<usize>)> = vec![
         ("inner.encoder.conv1.weight".into(), vec![D, 80, 3]),
         ("inner.encoder.conv1.bias".into(), vec![D]),
@@ -115,7 +115,7 @@ pub fn tensors() -> Vec<(String, Vec<usize>)> {
 
 /// The graph's initializers the kernels read, by name, as the file holds them.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Weights(pub BTreeMap<String, Vec<f32>>);
+pub struct Weights(BTreeMap<String, Vec<f32>>);
 
 impl Weights {
     /// The weights of the released file whose bytes are `file`: its hash
@@ -134,7 +134,7 @@ impl Weights {
     }
 
     /// The weights out of a file's tensors, each checked against [`tensors`].
-    pub fn from_tensors(held: &BTreeMap<String, Tensor>) -> Result<Self, String> {
+    pub(crate) fn from_tensors(held: &BTreeMap<String, Tensor>) -> Result<Self, String> {
         tensors()
             .into_iter()
             .map(|(name, dims)| {

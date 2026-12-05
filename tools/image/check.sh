@@ -93,7 +93,7 @@ cuda_libs=(libcublasLt.so.13.8.0.4 libnvrtc.so.13.4.92 libnvrtc-builtins.so.13.4
 cuda_links=(libcublasLt.so.13 libnvrtc.so.13 libnvrtc-builtins.so.13.4)
 docker cp -q "$container:$eula" "$work/eula"
 for name in libcublasLt.so libnvrtc.so libnvrtc-builtins.so cuda_fp16.h cuda_bf16.h cuda_fp8.h cuda_fp8.hpp; do
-  if ! sed -n '/^Attachment A/,$p' "$work/eula" | grep -qF "$name"; then
+  if ! sed -n '/^[0-9.]* *Attachment A$/,/^[0-9.]* *Attachment B$/p' "$work/eula" | grep -qF "$name"; then
     echo "the CUDA EULA's Attachment A does not name $name"
     exit 1
   fi

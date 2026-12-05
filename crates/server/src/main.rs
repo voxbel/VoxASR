@@ -211,7 +211,9 @@ struct Serve {
     /// The CUDA headers NVRTC compiles the cuda backend's kernels with.
     #[arg(long, env = "VOXASR_CUDA_INCLUDE")]
     cuda_include: Option<PathBuf>,
-    /// The ONNX Runtime 1.31 library, for the turn models.
+    /// The ONNX Runtime 1.31 library, for the turn models beside the fake
+    /// backend.
+    #[cfg(feature = "fake")]
     #[arg(long, env = "ORT_DYLIB_PATH")]
     ort_dylib: Option<PathBuf>,
     /// The encoder's precision.
@@ -238,11 +240,13 @@ struct Serve {
     /// What scores a /v2/listen turn.
     #[arg(long, env = "VOXASR_TURN_SCORER", value_enum, default_value_t = TurnScorer::Silence)]
     turn_scorer: TurnScorer,
-    /// smart-turn's model: `smart-turn-v3.2-gpu.onnx`.
+    /// smart-turn's model: `smart-turn-v3.2-gpu.onnx`. On the card only that
+    /// release runs, checked by its SHA-256.
     #[arg(long, env = "VOXASR_SMART_TURN")]
     smart_turn: Option<PathBuf>,
     /// The voice detector /v2/listen's pause counts on: Silero VAD v6.2.3's
-    /// `silero_vad.onnx`. Without it /v2/listen is refused.
+    /// `silero_vad.onnx`. On the card only that release runs, checked by its
+    /// SHA-256. Without it /v2/listen is refused.
     #[arg(long, env = "VOXASR_TURN_VAD")]
     turn_vad: Option<PathBuf>,
     /// The level gate on --turn-vad's speech state, `MARGIN_DB/PERCENTILE/WINDOW_MS`:
@@ -405,20 +409,15 @@ impl Serve {
                         model: self.smart_turn.clone().ok_or(
                             "--smart-turn or VOXASR_SMART_TURN: the model, for --turn-scorer smart-turn",
                         )?,
-                        ort_dylib: self.ort_dylib.clone().ok_or(
-                            "--ort-dylib or ORT_DYLIB_PATH: the ONNX Runtime library, for --turn-scorer smart-turn",
-                        )?,
+                        #[cfg(feature = "fake")]
+                        ort_dylib: self.ort_dylib.clone(),
                     },
                 },
-                vad: match &self.turn_vad {
-                    None => None,
-                    Some(model) => Some(Vad::Silero {
-                        model: model.clone(),
-                        ort_dylib: self.ort_dylib.clone().ok_or(
-                            "--ort-dylib or ORT_DYLIB_PATH: the ONNX Runtime library, for --turn-vad",
-                        )?,
-                    }),
-                },
+                vad: self.turn_vad.as_ref().map(|model| Vad::Silero {
+                    model: model.clone(),
+                    #[cfg(feature = "fake")]
+                    ort_dylib: self.ort_dylib.clone(),
+                }),
                 gate: match (&self.turn_gate, &self.turn_vad) {
                     (None, _) => None,
                     (Some(_), None) => {
@@ -795,23 +794,12 @@ mod cli {
     }
 
     /// The cuda backend on `--cuda-device`'s card, device 0 unless told, with
-    /// its headers and the cache's cubins; `--ort-dylib`, the turn models',
-    /// leaves it as it is.
+    /// its headers and the cache's cubins.
     #[test]
     fn the_server_runs_on_the_cuda_devices_card() {
         for (args, want) in [
             (&["--cuda-include", "/inc"][..], 0),
-            (
-                &[
-                    "--cuda-include",
-                    "/inc",
-                    "--cuda-device",
-                    "1",
-                    "--ort-dylib",
-                    "o",
-                ],
-                1,
-            ),
+            (&["--cuda-include", "/inc", "--cuda-device", "1"], 1),
         ] {
             match device(args).unwrap() {
                 Device::Cuda(Cuda {
@@ -881,12 +869,27 @@ mod cli {
 
     /// `voxasr serve` with `extra`: its /v2 turn options, or the refusal.
     fn turns(extra: &[&str]) -> Result<voxasr_server::TurnOptions, String> {
-        let args = ["voxasr", "serve", "--model", "m", "--ort-dylib", "o"];
+        let args = ["voxasr", "serve", "--model", "m"];
         let cli = parse(args.iter().chain(extra)).map_err(|e| e.to_string())?;
         let Command::Serve(serve) = cli.command else {
             panic!("serve")
         };
         serve.options().map(|o| o.turns)
+    }
+
+    /// `--ort-dylib` is a `fake` build's: a default build refuses it as any
+    /// unknown flag, and a smart-turn start parses without it.
+    #[test]
+    fn onnx_runtimes_library_is_a_fake_builds_flag() {
+        let with = ["voxasr", "serve", "--model", "m", "--ort-dylib", "o"];
+        assert_eq!(parse(with).is_ok(), cfg!(feature = "fake"));
+        match turns(&["--turn-scorer", "smart-turn", "--smart-turn", "s"]) {
+            Ok(voxasr_server::TurnOptions {
+                scorer: Scorer::SmartTurn { model, .. },
+                ..
+            }) => assert_eq!(model, PathBuf::from("s")),
+            other => panic!("smart-turn: {other:?}"),
+        }
     }
 
     /// The level gate is off unless given,

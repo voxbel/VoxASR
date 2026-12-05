@@ -22,7 +22,7 @@ The server is Rust, in one workspace of crates. Each has one job:
 | `voxasr-backend-cuda` | The cuda backend, on our own kernels (section 5) | |
 | `voxasr-backend-ort` | The ONNX Runtime backend, the tests' reference (section 5) | |
 | `voxasr-protocol` | Each protocol's wire types and its session, a state machine from client messages and engine events to what the server sends | Any I/O |
-| `voxasr-turn` | The turn models: the Smart Turn scorer and the Silero VAD voice detector, on ONNX Runtime's CUDA provider | |
+| `voxasr-turn` | The turn models: the Smart Turn scorer and the Silero VAD voice detector, on VoxASR's own kernels, and on ONNX Runtime's CPU provider beside the fake backend | |
 | `voxasr-riva` | Riva's messages, client and server, generated from its vendored protos | |
 | `voxasr-server` | The `voxasr` binary: `serve` and `calibrate`, HTTP, WebSocket and gRPC, the connect, the session loop, fetching, sizing, health, metrics and the drain | |
 | `voxasr-loadgen` | `voxasr-load` and `voxasr-wer`: the load generator and the word error rate harness | |
@@ -94,7 +94,7 @@ What each endpoint takes and sends is in [protocols.md](protocols.md).
 
 `/v2/listen` is a stream with a turn on top. The turn starts at its first token. A pause is the client's silence by the voice detector while no token comes; once a pause has lasted long enough, the stream is due for scoring, and again while it lasts. The scorer gives the probability that the turn is over: a score at or over the eager threshold sends `EagerEndOfTurn`, and at or over the end threshold `EndOfTurn`, each after a finish so that the turn's last word is in its text. A token after an eager end resumes the turn. `eot_timeout_ms` of pause, or the client's `ForceEndTurn`, ends a turn whatever the score.
 
-The scorer and the voice detector are traits in the engine. Their calls are batched once a tick and run on ONNX Runtime's CUDA provider beside the step. The scorers are `silence`, which ends a turn only at its timeout, and `smart-turn`, Smart Turn on the turn's audio. The voice detector is Silero VAD, with an optional level gate that counts a voice well under the caller's own level as silence.
+The scorer and the voice detector are traits in the engine. Their calls are batched once a tick and run beside the step, on VoxASR's own kernels on the backend's card, each model on its own CUDA stream; only the released files run there, checked by their SHA-256. Beside the fake backend they run on ONNX Runtime's CPU provider. The scorers are `silence`, which ends a turn only at its timeout, and `smart-turn`, Smart Turn on the turn's audio. The voice detector is Silero VAD, with an optional level gate that counts a voice well under the caller's own level as silence.
 
 ## 9. Invariants, and what checks each
 

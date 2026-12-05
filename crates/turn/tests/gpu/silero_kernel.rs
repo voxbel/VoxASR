@@ -6,21 +6,27 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+#[cfg(feature = "ort")]
 use std::time::Instant;
 
 use cudarc::driver::CudaContext;
 use serde_json::Value;
 use voxasr_engine::voice::{FRAME, Frame, Vad};
+#[cfg(feature = "ort")]
 use voxasr_turn::Device;
 
+#[cfg(feature = "ort")]
 use super::init;
+use super::kernels;
 use voxasr_turn::cuda::silero::{Silero, Stage, Weights};
 
 /// The engine's speech cuts (crates/engine/src/voice.rs `SPEECH` and `QUIET`): speech from a frame at
 /// or over the first until a frame under the second.
 const SPEECH: f32 = 0.5;
+#[cfg(feature = "ort")]
 const QUIET: f32 = 0.35;
 /// The whole model's bar against ONNX Runtime's CPU provider, the one its CUDA provider meets.
+#[cfg(feature = "ort")]
 const BAR: f32 = 1e-4;
 const CONTEXT: usize = 64;
 /// fp32's unit roundoff.
@@ -41,16 +47,18 @@ fn context() -> Arc<CudaContext> {
 }
 
 fn ours(slots: usize) -> Silero {
-    let mut vad = Silero::open(&model(), context()).unwrap();
+    let mut vad = Silero::open(&model(), context(), &kernels()).unwrap();
     vad.warm(&[slots]).unwrap();
     vad
 }
 
+#[cfg(feature = "ort")]
 fn ort(device: Device) -> voxasr_turn::Silero {
     init();
     voxasr_turn::Silero::open(&model(), device).unwrap()
 }
 
+#[cfg(feature = "ort")]
 fn ort_cuda() -> Device {
     Device::Cuda {
         device_id: card() as i32,
@@ -393,6 +401,7 @@ fn each_stage_lands_within_fp32_rounding_of_float64() {
 /// The fixture streams interleaved as ticks hand them over: every frame within 1e-4 of ONNX Runtime's
 /// CPU provider, our worst difference printed beside its CUDA provider's.
 #[test]
+#[cfg(feature = "ort")]
 fn the_whole_model_hears_as_onnx_runtimes_cpu_provider_does() {
     let streams: Vec<Vec<Vec<f32>>> = streams().iter().map(|s| frames_of(s)).collect();
     let calls = calls(&streams, 0);
@@ -421,6 +430,7 @@ fn the_whole_model_hears_as_onnx_runtimes_cpu_provider_does() {
 }
 
 /// Speech from a frame at or over SPEECH until one under QUIET, each frame's state.
+#[cfg(feature = "ort")]
 fn cuts(probs: &[f32]) -> Vec<bool> {
     let mut on = false;
     probs
@@ -436,6 +446,7 @@ fn cuts(probs: &[f32]) -> Vec<bool> {
 /// every frame within the bar of ONNX Runtime's CPU provider, and every speech cut the same but where the
 /// reference is within the bar of the cut's threshold.
 #[test]
+#[cfg(feature = "ort")]
 fn a_ten_minute_stream_keeps_to_the_bar_and_the_cuts() {
     let pieces = streams();
     let mut audio = Vec::new();
@@ -513,6 +524,7 @@ fn a_forgotten_stream_starts_afresh() {
 }
 
 /// The sizes the server warms the detector at: 1, each power of two below the limit, the limit.
+#[cfg(feature = "ort")]
 fn sizes(limit: usize) -> Vec<usize> {
     let mut out: Vec<usize> = std::iter::successors(Some(1usize), |b| b.checked_mul(2))
         .take_while(|&b| b < limit)
@@ -526,6 +538,7 @@ fn sizes(limit: usize) -> Vec<usize> {
 /// after 3, each its frames up, the run and its probabilities down. Printed, not asserted: the record is
 /// the run's log.
 #[test]
+#[cfg(feature = "ort")]
 fn the_time_a_call_takes_against_onnx_runtimes_cuda_provider() {
     let limit: usize = std::env::var("VOXASR_VAD_LIMIT").map_or(7_168, |v| v.parse().unwrap());
     let sizes = sizes(limit);
@@ -535,7 +548,7 @@ fn the_time_a_call_takes_against_onnx_runtimes_cuda_provider() {
         let at = (j * 521) % (audio.len() - FRAME);
         audio[at..at + FRAME].to_vec()
     };
-    let mut mine = Silero::open(&model(), context()).unwrap();
+    let mut mine = Silero::open(&model(), context(), &kernels()).unwrap();
     mine.warm(&sizes).unwrap();
     let mut theirs = ort(ort_cuda());
     theirs.warm(&sizes).unwrap();

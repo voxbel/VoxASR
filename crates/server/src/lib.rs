@@ -540,10 +540,14 @@ impl Default for TurnOptions {
 pub enum Scorer {
     /// 0 always: a turn ends at `eot_timeout_ms`.
     Silence,
-    /// Smart Turn v3.2, `model` being `smart-turn-v3.2-gpu.onnx`, on the card
-    /// the backend runs on. ONNX Runtime from `ort_dylib`, which the cuda
-    /// backend does not load itself.
-    SmartTurn { model: PathBuf, ort_dylib: PathBuf },
+    /// Smart Turn v3.2, `model` being `smart-turn-v3.2-gpu.onnx`: on VoxASR's
+    /// kernels on the card the backend runs on; beside the fake backend, on
+    /// ONNX Runtime's CPU provider from `ort_dylib`.
+    SmartTurn {
+        model: PathBuf,
+        #[cfg(feature = "fake")]
+        ort_dylib: Option<PathBuf>,
+    },
     /// Half the pause in seconds, for tests.
     #[cfg(feature = "fake")]
     FakePause,
@@ -555,9 +559,14 @@ pub enum Scorer {
 /// The voice detector a `/v2` pause counts on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Vad {
-    /// Silero VAD v6.2.3, `model` being its `silero_vad.onnx`, on the card the
-    /// backend runs on. ONNX Runtime from `ort_dylib`.
-    Silero { model: PathBuf, ort_dylib: PathBuf },
+    /// Silero VAD v6.2.3, `model` being its `silero_vad.onnx`: on VoxASR's
+    /// kernels on the card the backend runs on; beside the fake backend, on
+    /// ONNX Runtime's CPU provider from `ort_dylib`.
+    Silero {
+        model: PathBuf,
+        #[cfg(feature = "fake")]
+        ort_dylib: Option<PathBuf>,
+    },
     /// Speech in every frame that is not digital silence, for tests.
     #[cfg(feature = "fake")]
     Level,
@@ -2393,51 +2402,130 @@ fn size<B: Served>(
 #[cfg(feature = "fake")]
 const TURN_CPU_THREADS: usize = 4;
 
-/// A turn model's place: the card the backend runs on; beside the fake
-/// backend, ONNX Runtime's CPU provider.
-fn turn_device(chosen: &Chosen) -> Result<voxasr_turn::Device, Error> {
-    Ok(match chosen {
-        Chosen::Cuda { device, .. } => voxasr_turn::Device::Cuda {
-            device_id: i32::try_from(*device)
-                .map_err(|_| Error::Options(format!("CUDA device {device}")))?,
-        },
-        #[cfg(feature = "fake")]
-        Chosen::Fake(_) => voxasr_turn::Device::Cpu {
-            threads: TURN_CPU_THREADS,
-        },
-    })
+/// Where the turn models run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum TurnPlace {
+    /// VoxASR's kernels on the backend's card, compiled with its CUDA headers
+    /// into its cubin cache.
+    Card {
+        device: usize,
+        kernels: voxasr_turn::cuda::Kernels,
+    },
+    /// ONNX Runtime's CPU provider, beside the fake backend.
+    #[cfg(feature = "fake")]
+    OrtCpu { threads: usize },
 }
 
-/// Smart Turn on the card the backend runs on.
+impl TurnPlace {
+    /// What the start log's `on` names.
+    fn name(&self) -> String {
+        match self {
+            Self::Card { device, .. } => format!("cuda {device}"),
+            #[cfg(feature = "fake")]
+            Self::OrtCpu { .. } => "onnx runtime cpu".into(),
+        }
+    }
+}
+
+/// A turn model's place: the backend's card, with its headers and cubin
+/// cache; beside the fake backend, ONNX Runtime's CPU provider.
+fn turn_place(chosen: &Chosen) -> TurnPlace {
+    match chosen {
+        Chosen::Cuda {
+            device,
+            cuda_include,
+            cubin_cache,
+            ..
+        } => TurnPlace::Card {
+            device: *device,
+            kernels: voxasr_turn::cuda::Kernels {
+                include: cuda_include.clone(),
+                cache: cubin_cache.clone(),
+            },
+        },
+        #[cfg(feature = "fake")]
+        Chosen::Fake(_) => TurnPlace::OrtCpu {
+            threads: TURN_CPU_THREADS,
+        },
+    }
+}
+
+/// The backend's card's CUDA context, for the turn models' kernels.
+fn turn_context(device: usize) -> Result<std::sync::Arc<cudarc::driver::CudaContext>, Error> {
+    cudarc::driver::CudaContext::new(device)
+        .map_err(|e| Error::Options(format!("the turn models on CUDA device {device}: {e}")))
+}
+
+/// ONNX Runtime from `ort_dylib`, for the turn models beside the fake backend.
+#[cfg(feature = "fake")]
+fn ort_beside_fake(ort_dylib: Option<&PathBuf>, what: &str) -> Result<(), Error> {
+    let dylib = ort_dylib.ok_or_else(|| {
+        Error::Options(format!(
+            "--ort-dylib or ORT_DYLIB_PATH: the ONNX Runtime library, for {what} beside the fake backend"
+        ))
+    })?;
+    voxasr_turn::init(dylib)?;
+    Ok(())
+}
+
+/// Smart Turn where the backend runs.
 fn smart_turn(
     model: &Path,
-    ort_dylib: &Path,
+    #[cfg(feature = "fake")] ort_dylib: Option<&PathBuf>,
     chosen: &Chosen,
-) -> Result<voxasr_turn::SmartTurn, Error> {
-    voxasr_turn::init(ort_dylib)?;
-    let on = turn_device(chosen)?;
+) -> Result<Box<dyn voxasr_engine::scorer::Scorer>, Error> {
+    let place = turn_place(chosen);
+    let refused = |e: voxasr_turn::Error| Error::Options(format!("the smart-turn scorer: {e}"));
     let t0 = Instant::now();
-    let scorer = voxasr_turn::SmartTurn::open(model, on)
-        .map_err(|e| Error::Options(format!("the smart-turn scorer: {e}")))?;
+    let scorer: Box<dyn voxasr_engine::scorer::Scorer> = match &place {
+        TurnPlace::Card { device, kernels } => Box::new(
+            voxasr_turn::cuda::SmartTurn::open(model, turn_context(*device)?, kernels)
+                .map_err(refused)?,
+        ),
+        #[cfg(feature = "fake")]
+        TurnPlace::OrtCpu { threads } => {
+            ort_beside_fake(ort_dylib, "--turn-scorer smart-turn")?;
+            Box::new(
+                voxasr_turn::SmartTurn::open(model, voxasr_turn::Device::Cpu { threads: *threads })
+                    .map_err(refused)?,
+            )
+        }
+    };
     tracing::info!(
         model = %model.display(),
-        on = ?on,
+        on = %place.name(),
         seconds = t0.elapsed().as_secs_f64(),
         "smart-turn scorer ready"
     );
     Ok(scorer)
 }
 
-/// Silero on the card the backend runs on.
-fn silero(model: &Path, ort_dylib: &Path, chosen: &Chosen) -> Result<voxasr_turn::Silero, Error> {
-    voxasr_turn::init(ort_dylib)?;
-    let on = turn_device(chosen)?;
+/// Silero where the backend runs.
+fn silero(
+    model: &Path,
+    #[cfg(feature = "fake")] ort_dylib: Option<&PathBuf>,
+    chosen: &Chosen,
+) -> Result<Box<dyn voxasr_engine::voice::Vad>, Error> {
+    let place = turn_place(chosen);
+    let refused = |e: voxasr_turn::Error| Error::Options(format!("the voice detector: {e}"));
     let t0 = Instant::now();
-    let vad = voxasr_turn::Silero::open(model, on)
-        .map_err(|e| Error::Options(format!("the voice detector: {e}")))?;
+    let vad: Box<dyn voxasr_engine::voice::Vad> = match &place {
+        TurnPlace::Card { device, kernels } => Box::new(
+            voxasr_turn::cuda::Silero::open(model, turn_context(*device)?, kernels)
+                .map_err(refused)?,
+        ),
+        #[cfg(feature = "fake")]
+        TurnPlace::OrtCpu { threads } => {
+            ort_beside_fake(ort_dylib, "--turn-vad")?;
+            Box::new(
+                voxasr_turn::Silero::open(model, voxasr_turn::Device::Cpu { threads: *threads })
+                    .map_err(refused)?,
+            )
+        }
+    };
     tracing::info!(
         model = %model.display(),
-        on = ?on,
+        on = %place.name(),
         seconds = t0.elapsed().as_secs_f64(),
         "voice detector ready"
     );
@@ -2464,14 +2552,23 @@ struct Turns {
 }
 
 /// The turn models opened and the scorer warmed, before the backend is built,
-/// so the card's free memory its slab is sized from leaves out what ONNX
-/// Runtime's arena kept from the warm-up. The scorer warms at the streams
+/// so the card's free memory its slab is sized from leaves out what the
+/// scorer holds once warm. The scorer warms at the streams
 /// given up to its batch, or its batch where none are; the voice detector
 /// warms once the slots are known.
 fn turn_models(options: &Options, chosen: &Chosen) -> Result<Turns, Error> {
     let scorer: Box<dyn voxasr_engine::scorer::Scorer> = match &options.turns.scorer {
         Scorer::Silence => Box::new(voxasr_engine::scorer::Silence),
-        Scorer::SmartTurn { model, ort_dylib } => Box::new(smart_turn(model, ort_dylib, chosen)?),
+        Scorer::SmartTurn {
+            model,
+            #[cfg(feature = "fake")]
+            ort_dylib,
+        } => smart_turn(
+            model,
+            #[cfg(feature = "fake")]
+            ort_dylib.as_ref(),
+            chosen,
+        )?,
         #[cfg(feature = "fake")]
         Scorer::FakePause => Box::new(voxasr_engine::scorer::ByPause),
         #[cfg(feature = "fake")]
@@ -2479,7 +2576,16 @@ fn turn_models(options: &Options, chosen: &Chosen) -> Result<Turns, Error> {
     };
     let vad: Option<Box<dyn voxasr_engine::voice::Vad>> = match &options.turns.vad {
         None => None,
-        Some(Vad::Silero { model, ort_dylib }) => Some(Box::new(silero(model, ort_dylib, chosen)?)),
+        Some(Vad::Silero {
+            model,
+            #[cfg(feature = "fake")]
+            ort_dylib,
+        }) => Some(silero(
+            model,
+            #[cfg(feature = "fake")]
+            ort_dylib.as_ref(),
+            chosen,
+        )?),
         #[cfg(feature = "fake")]
         Some(Vad::Level) => Some(Box::new(voxasr_engine::voice::Level)),
         #[cfg(feature = "fake")]

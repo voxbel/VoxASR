@@ -1,6 +1,6 @@
-# The voxasr server on CUDA 13 with ONNX Runtime 1.31.1. No speech
-# model inside: mount a package or pass an https URL. Smart Turn v3.2 is
-# inside, for --turn-scorer smart-turn.
+# The voxasr server on CUDA 13. No speech model inside: mount a package or
+# pass an https URL. Smart Turn v3.2 is inside, for --turn-scorer
+# smart-turn, and Silero VAD v6.2.3, for --turn-vad.
 #
 #     docker build -t voxasr:<version> --build-arg VERSION=<version> .
 #     docker run --gpus all -p 8000:8000 -v voxasr-cache:/cache voxasr:<version> --model <package>
@@ -31,33 +31,20 @@ RUN --mount=type=cache,target=/calibration-cache \
     && cd /calibration-cache \
     && find . \( -name '*.flac' -o -name '*.wav' \) -exec cp --parents {} /calibration-audio \;
 
-# ONNX Runtime's GPU build out of the wheel the parity tests ran, checked by
-# SHA-256, with its licence and notices; its TensorRT provider stays out.
-FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS libs
+# The turn models' released files, each checked by SHA-256.
+FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS turn
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
-ARG ORT_WHEEL=https://files.pythonhosted.org/packages/22/97/9531b4d9e566cf2a0f04b4b5c26a3bc0ef2e2e0b6bc943a02c0eead98cf7/onnxruntime_gpu-1.31.1-cp312-cp312-manylinux_2_28_x86_64.whl
-ARG ORT_SHA256=05d548956197b9d01f59b625de740e0d6be3593f874e241a12dc0362650ecdf7
 ARG SMART_TURN_URL=https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-gpu.onnx
 ARG SMART_TURN_SHA256=ab8dc64b88713f90b571c15b714bd1330e6c883cad8763dacf65c9376dc539be
 ARG SILERO_VAD_URL=https://raw.githubusercontent.com/snakers4/silero-vad/5cd7945676eb32225748052e2e6a0580e4686a08/src/silero_vad/data/silero_vad.onnx
 ARG SILERO_VAD_SHA256=1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3
-WORKDIR /wheels
-RUN curl -fsSL -o ort.whl "$ORT_WHEEL" \
-    && echo "$ORT_SHA256  ort.whl" | sha256sum -c - \
-    && mkdir -p /opt/voxasr/lib /opt/voxasr/licenses \
-    && unzip -q ort.whl 'onnxruntime/capi/*.so*' onnxruntime/LICENSE onnxruntime/ThirdPartyNotices.txt \
-         -x 'onnxruntime/capi/libonnxruntime_providers_tensorrt.so' -d ort \
-    && cp -a ort/onnxruntime/capi/*.so* /opt/voxasr/lib/ \
-    && cp ort/onnxruntime/LICENSE /opt/voxasr/licenses/onnxruntime.LICENSE \
-    && cp ort/onnxruntime/ThirdPartyNotices.txt /opt/voxasr/licenses/onnxruntime.ThirdPartyNotices.txt \
-    && mkdir -p /opt/voxasr/turn \
+RUN mkdir -p /opt/voxasr/turn \
     && curl -fsSL -o /opt/voxasr/turn/smart-turn-v3.2-gpu.onnx "$SMART_TURN_URL" \
     && echo "$SMART_TURN_SHA256  /opt/voxasr/turn/smart-turn-v3.2-gpu.onnx" | sha256sum -c - \
     && curl -fsSL -o /opt/voxasr/turn/silero_vad.onnx "$SILERO_VAD_URL" \
-    && echo "$SILERO_VAD_SHA256  /opt/voxasr/turn/silero_vad.onnx" | sha256sum -c - \
-    && rm -rf /wheels
+    && echo "$SILERO_VAD_SHA256  /opt/voxasr/turn/silero_vad.onnx" | sha256sum -c -
 
 # The CUDA headers NVRTC compiles the cuda backend's kernels with
 # (--cuda-include), which the runtime image lacks: the four the kernels need,
@@ -82,13 +69,10 @@ RUN useradd --uid 10001 --create-home voxasr \
 # loads it by the host driver's version alone: elsewhere cuInit fails. The server runs on the host's own driver at CUDA
 # 13.0 or newer, its kernels cubins, the image's CUDA 13 libraries by minor-version compatibility.
 RUN dpkg --purge cuda-compat-13-4
-COPY --from=libs /opt/voxasr/lib /opt/voxasr/lib
-COPY --from=libs /opt/voxasr/turn /opt/voxasr/turn
+COPY --from=turn /opt/voxasr/turn /opt/voxasr/turn
 # Smart Turn's (BSD-2-Clause), Whisper's (MIT), whose encoder Smart Turn is built on, Silero
-# VAD's (MIT), LibriSpeech's and FLEURS's attributions (CC BY 4.0); then ONNX Runtime's (MIT, with its
-# third-party notices), from its wheel.
+# VAD's (MIT), LibriSpeech's and FLEURS's attributions (CC BY 4.0).
 COPY tools/image/licenses /opt/voxasr/licenses
-COPY --from=libs /opt/voxasr/licenses /opt/voxasr/licenses
 COPY --from=headers /headers /opt/voxasr/cuda-include
 COPY --from=build /voxasr /usr/local/bin/voxasr
 COPY --from=calibration-audio /calibration-audio /opt/voxasr/calibration-audio
@@ -97,8 +81,7 @@ COPY --from=calibration-audio /calibration-audio /opt/voxasr/calibration-audio
 ENV NVIDIA_REQUIRE_CUDA="cuda>=13.0"
 # GKE mounts the NVIDIA driver (libcuda) under /usr/local/nvidia, not a system
 # directory: the base image's path to it stays (tools/image/gke_driver.sh).
-ENV LD_LIBRARY_PATH=/opt/voxasr/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64 \
-    ORT_DYLIB_PATH=/opt/voxasr/lib/libonnxruntime.so.1.31.1 \
+ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64 \
     VOXASR_CUDA_INCLUDE=/opt/voxasr/cuda-include \
     VOXASR_SMART_TURN=/opt/voxasr/turn/smart-turn-v3.2-gpu.onnx \
     VOXASR_TURN_VAD=/opt/voxasr/turn/silero_vad.onnx \

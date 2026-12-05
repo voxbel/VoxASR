@@ -443,8 +443,7 @@ async fn fp8_on_a_release_with_no_calibration_is_refused_naming_why_and_fp16() {
 }
 
 /// A release with no card the cuda backend runs on (no CUDA device 64 on
-/// any host) is refused as a package is, naming why, with ONNX Runtime's
-/// library given for the turn models.
+/// any host) is refused as a package is, naming why.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_release_with_no_usable_card_is_refused_naming_why() {
     let release = release();
@@ -453,8 +452,6 @@ async fn a_release_with_no_usable_card_is_refused_naming_why() {
         release.path().as_os_str(),
         OsStr::new("--cache"),
         OsStr::new("/nonexistent-cache"),
-        OsStr::new("--ort-dylib"),
-        OsStr::new("o"),
         OsStr::new("--cuda-device"),
         OsStr::new("64"),
     ];

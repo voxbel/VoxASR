@@ -6,11 +6,13 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+#[cfg(feature = "ort")]
 use std::time::Instant;
 
 use cudarc::driver::CudaContext;
 use rayon::prelude::*;
 use voxasr_engine::scorer::{Ask, Scorer};
+#[cfg(feature = "ort")]
 use voxasr_turn::Device;
 use voxasr_turn::cuda::smart_turn::{
     D, FF, HEAD, HEADS, POOL, SmartTurn, Stage, T, Weights, layer_matmuls,
@@ -18,13 +20,16 @@ use voxasr_turn::cuda::smart_turn::{
 use voxasr_turn::features::{FRAMES, N_MELS, Whisper};
 use voxasr_turn::smart_turn::{BATCH, window};
 
-use super::{init, windows};
+#[cfg(feature = "ort")]
+use super::init;
+use super::{kernels, windows};
 
 /// fp32's unit roundoff.
 const U: f64 = 1.0 / (1u64 << 24) as f64;
 /// 64^-0.25 as the graph holds it in fp32.
 const SCALE: f64 = 0.353_553_38_f32 as f64;
 /// The whole model's bar against ONNX Runtime's CPU provider, the one its CUDA provider meets.
+#[cfg(feature = "ort")]
 const BAR: f32 = 1e-4;
 
 fn model() -> PathBuf {
@@ -43,9 +48,10 @@ fn context() -> Arc<CudaContext> {
 }
 
 fn ours() -> SmartTurn {
-    SmartTurn::open(&model(), context()).unwrap()
+    SmartTurn::open(&model(), context(), &kernels()).unwrap()
 }
 
+#[cfg(feature = "ort")]
 fn ort(device: Device) -> voxasr_turn::SmartTurn {
     init();
     voxasr_turn::SmartTurn::open(&model(), device).unwrap()
@@ -588,6 +594,7 @@ fn each_stage_lands_within_fp32_rounding_of_float64() {
 /// Every window `the_cuda_provider_scores_as_the_cpu_one` scores: within 1e-4 of ONNX Runtime's CPU
 /// provider, our worst difference printed beside its CUDA provider's.
 #[test]
+#[cfg(feature = "ort")]
 fn the_whole_model_scores_as_onnx_runtimes_cpu_provider_does() {
     let asked: Vec<Ask> = windows().into_iter().map(ask).collect();
     let want = ort(Device::Cpu { threads: 8 }).score(&asked);
@@ -656,7 +663,9 @@ fn a_run_on_features_not_whole_windows_or_past_the_batch_is_refused() {
         let e = st.features_run(&vec![0.0; len]).unwrap_err();
         eprintln!("{len} features: {e}");
     }
+    #[cfg(feature = "ort")]
     let mut theirs = ort(Device::Cpu { threads: 2 });
+    #[cfg(feature = "ort")]
     for len in [per - 1, per + 1] {
         let e = theirs.features_run(vec![0.0; len]).unwrap_err();
         eprintln!("{len} features, onnx runtime: {e}");
@@ -682,11 +691,13 @@ fn a_call_past_the_batch_scores_each_ask_in_its_place() {
 }
 
 /// The card's free memory, in bytes.
+#[cfg(feature = "ort")]
 fn free() -> usize {
     cudarc::driver::result::mem_get_info().unwrap().0
 }
 
 /// The sizes the server warms the scorer at: 1, each power of two below the batch, the batch.
+#[cfg(feature = "ort")]
 fn sizes() -> Vec<usize> {
     let mut out: Vec<usize> = std::iter::successors(Some(1usize), |b| b.checked_mul(2))
         .take_while(|&b| b < BATCH)
@@ -701,13 +712,14 @@ fn sizes() -> Vec<usize> {
 /// the features alone, the same code on both sides, and the model's run on ready features. Printed,
 /// not asserted: the record is the run's log.
 #[test]
+#[cfg(feature = "ort")]
 fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
     let all: Vec<Ask> = windows().into_iter().map(ask).collect();
     let sizes = sizes();
     let ctx = context();
     ctx.bind_to_thread().unwrap();
     let before = free();
-    let mut mine = SmartTurn::open(&model(), ctx.clone()).unwrap();
+    let mut mine = SmartTurn::open(&model(), ctx.clone(), &kernels()).unwrap();
     mine.warm(&sizes).unwrap();
     ctx.bind_to_thread().unwrap();
     let ours_held = before - free();
@@ -773,6 +785,7 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
 /// Runtime's CUDA provider. The worst difference and the windows on the other side of 0.5, 0.7 or 0.9
 /// are printed; each such window lies within 1e-4 of that threshold.
 #[test]
+#[cfg(feature = "ort")]
 #[ignore = "needs eot-bench's rows in VOXASR_EOT_BENCH"]
 fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
     const STEP: usize = 16_000 * 320 / 1000;

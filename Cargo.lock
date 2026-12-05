@@ -2499,6 +2499,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "clap",
+ "cudarc",
  "flate2",
  "futures-util",
  "hyper-util",

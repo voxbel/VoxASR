@@ -74,8 +74,6 @@ Models the container image fetches at build (Dockerfile), not held in this repos
 The image copies tools/image/licenses to /opt/voxasr/licenses.
 
 Libraries and headers the container image carries (Dockerfile), not held in this repository
-- ONNX Runtime GPU 1.31.1, MIT, from its wheel: /opt/voxasr/licenses/onnxruntime.LICENSE in the image, with its
-  third-party notices in onnxruntime.ThirdPartyNotices.txt there.
 - CUDA 13.4.3's cuda_fp16.h, cuda_bf16.h, cuda_fp8.h and cuda_fp8.hpp, distributable under the CUDA EULA's
   Attachment A: /opt/voxasr/cuda-include in the image.
 The base image's /NGC-DL-CONTAINER-LICENSE, the NVIDIA Deep Learning Container License

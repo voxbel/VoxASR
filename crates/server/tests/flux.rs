@@ -3,6 +3,7 @@
 #![cfg(feature = "fake")]
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
@@ -835,7 +836,7 @@ async fn the_smart_turn_scorers_score_makes_the_eager_end() {
                 "/../turn/tests/fixtures/tiny_turn.onnx"
             )
             .into(),
-            ort_dylib: ort_dylib.into(),
+            ort_dylib: Some(ort_dylib.into()),
         }
     })
     .await;
@@ -861,7 +862,7 @@ async fn a_smart_turn_model_that_cannot_be_read_stops_the_start() {
     let mut o = options(dir.path());
     o.turns.scorer = Scorer::SmartTurn {
         model: dir.path().join("missing.onnx"),
-        ort_dylib: ort_dylib.into(),
+        ort_dylib: Some(ort_dylib.into()),
     };
     let err = match Server::start(o).await {
         Ok(_) => panic!("started with no model"),
@@ -950,6 +951,52 @@ async fn a_server_without_a_voice_detector_refuses_v2() {
     assert!(body.contains("--turn-vad"), "{body}");
 }
 
+/// Beside the fake backend the turn models run on ONNX Runtime, so a turn model with no ONNX Runtime
+/// library stops the start, naming the flag; the options parse without it, as a cuda start needs none.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_turn_model_beside_the_fake_backend_with_no_onnx_runtime_stops_the_start_naming_the_flag()
+{
+    let model = || {
+        PathBuf::from(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../turn/tests/fixtures/tiny_vad.onnx"
+        ))
+    };
+    for (what, set) in [
+        (
+            "--turn-scorer smart-turn",
+            Box::new(move |o: &mut voxasr_server::Options| {
+                o.turns.scorer = Scorer::SmartTurn {
+                    model: model(),
+                    ort_dylib: None,
+                }
+            }) as Box<dyn Fn(&mut voxasr_server::Options)>,
+        ),
+        (
+            "--turn-vad",
+            Box::new(move |o: &mut voxasr_server::Options| {
+                o.turns.vad = Some(Vad::Silero {
+                    model: model(),
+                    ort_dylib: None,
+                })
+            }),
+        ),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        voxasr_server::fake::write_package(dir.path()).unwrap();
+        let mut o = options(dir.path());
+        set(&mut o);
+        let err = match Server::start(o).await {
+            Ok(_) => panic!("{what}: started with no ONNX Runtime"),
+            Err(e) => e.to_string(),
+        };
+        assert!(
+            err.contains("--ort-dylib or ORT_DYLIB_PATH") && err.contains(what),
+            "{what}: {err}"
+        );
+    }
+}
+
 /// A detector model that cannot be read stops the start with what is wrong.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_voice_detector_that_cannot_be_read_stops_the_start() {
@@ -960,7 +1007,7 @@ async fn a_voice_detector_that_cannot_be_read_stops_the_start() {
     let mut o = options(dir.path());
     o.turns.vad = Some(Vad::Silero {
         model: dir.path().join("missing.onnx"),
-        ort_dylib: ort_dylib.into(),
+        ort_dylib: Some(ort_dylib.into()),
     });
     let err = match Server::start(o).await {
         Ok(_) => panic!("started with no model"),
@@ -987,7 +1034,7 @@ async fn the_silero_detector_holds_a_turn_it_hears_as_speech() {
                 "/../turn/tests/fixtures/tiny_vad.onnx"
             )
             .into(),
-            ort_dylib: ort_dylib.into(),
+            ort_dylib: Some(ort_dylib.into()),
         })
     })
     .await;

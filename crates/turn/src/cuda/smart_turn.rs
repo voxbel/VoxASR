@@ -23,6 +23,9 @@ use crate::features::{FRAMES, N_MELS, Whisper};
 use crate::smart_turn::{BATCH, batched, warm_batches, window};
 
 const SMART_TURN_CU: &str = include_str!("../../kernels/smart_turn.cu");
+/// The attention kernel's queries a block and threads a query (QT and SPLIT).
+const ATT_QUERIES: usize = 32;
+const ATT_SPLIT: usize = 4;
 /// 64^-0.25, as the graph scales queries and keys (its `val_63`).
 const SCALE: f32 = 0.353_553_38;
 
@@ -749,13 +752,8 @@ impl SmartTurn {
                 );
             }
             Stage::Attention(_) => {
-                go!(
-                    self.k.attention,
-                    blocks(T.div_ceil(128), HEADS, n, 128),
-                    &big,
-                    &t_ptr,
-                    &SCALE
-                );
+                let cfg = blocks(T.div_ceil(ATT_QUERIES), HEADS, n, ATT_QUERIES * ATT_SPLIT);
+                go!(self.k.attention, cfg, &big, &t_ptr, &SCALE);
             }
             Stage::Out(l) => {
                 let w = p(&self.m.layers[l].out);
@@ -799,7 +797,7 @@ impl SmartTurn {
                 self.product(Which::Pool, n, w, t_ptr, big)?;
                 go!(
                     self.k.pool,
-                    blocks(n, 1, 1, 256),
+                    blocks(n, 1, 1, 512),
                     &t_ptr,
                     &big,
                     &self.m.pool_b,

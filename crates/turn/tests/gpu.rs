@@ -13,6 +13,8 @@ use voxasr_turn::{Device, Silero, SmartTurn};
 
 #[path = "gpu/silero_kernel.rs"]
 mod silero_kernel;
+#[path = "gpu/smart_turn_kernel.rs"]
+mod smart_turn_kernel;
 
 fn init() {
     static ONCE: Once = Once::new();

@@ -18,7 +18,7 @@ use crate::{Device, Error, ort};
 pub const BATCH: usize = 256;
 
 /// `run` over `items` in order, at most [`BATCH`] at a time: each item's result in its place.
-fn batched<T, E>(
+pub(crate) fn batched<T, E>(
     items: &[T],
     mut run: impl FnMut(&[T]) -> Result<Vec<f32>, E>,
 ) -> Result<Vec<f32>, E> {
@@ -88,7 +88,7 @@ pub fn window(audio: &[f32]) -> Vec<f32> {
 
 /// The runs warming at `sizes` takes: each size in batches of at most
 /// [`BATCH`], as scoring runs it.
-fn warm_batches(sizes: &[usize]) -> Vec<usize> {
+pub(crate) fn warm_batches(sizes: &[usize]) -> Vec<usize> {
     sizes
         .iter()
         .flat_map(|&n| (0..n).step_by(BATCH).map(move |at| (n - at).min(BATCH)))

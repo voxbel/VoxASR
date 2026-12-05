@@ -104,16 +104,17 @@ fn frames_of(audio: &[f32]) -> Vec<Vec<f32>> {
 }
 
 /// The streams' frames handed over as ticks hand them: each call one to three frames of each stream, by
-/// call and stream, until every stream is done.
+/// call and stream, until every stream is done. A call's frames go round by round, each stream's r-th
+/// before any stream's (r + 1)-th, so streams interleave and each stream's frames keep their order.
 fn calls(streams: &[Vec<Vec<f32>>], base: u64) -> Vec<Vec<Frame>> {
     let mut next = vec![0usize; streams.len()];
     let mut out = Vec::new();
     let mut call = 0;
     while streams.iter().zip(&next).any(|(s, &n)| n < s.len()) {
         let mut frames = Vec::new();
-        for (k, s) in streams.iter().enumerate() {
-            for _ in 0..1 + (call + k) % 3 {
-                if next[k] < s.len() {
+        for r in 0..3 {
+            for (k, s) in streams.iter().enumerate() {
+                if r < 1 + (call + k) % 3 && next[k] < s.len() {
                     frames.push(Frame {
                         stream: base + k as u64,
                         audio: s[next[k]].clone(),

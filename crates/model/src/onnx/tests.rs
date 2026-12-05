@@ -293,8 +293,10 @@ fn a_name_held_twice_is_refused_naming_it() {
 /// The reader opens no other file: a tensor whose data is outside the graph is refused by name.
 #[test]
 fn a_tensor_with_its_data_outside_is_refused_naming_it() {
-    let e = tensors(&initializers(&[external("w", "w.data")])).unwrap_err();
-    assert!(e.to_string().contains("w"), "{e}");
+    let e = tensors(&initializers(&[external("w", "w.data")]))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("tensor w") && e.contains("another file"), "{e}");
 }
 
 /// A tensor's name, dims, data type and data fields.

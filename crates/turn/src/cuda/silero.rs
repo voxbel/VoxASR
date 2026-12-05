@@ -24,13 +24,13 @@ const SILERO_CU: &str = include_str!("../../kernels/silero.cu");
 const LANES: usize = 4;
 const THREADS: usize = 256;
 /// A slot's floats: h and c of 128 each, then the stream's last 64 samples.
-pub const SLOT: usize = 2 * 128 + CONTEXT;
+const SLOT: usize = 2 * 128 + CONTEXT;
 /// Samples of the stream's last frame in front of each.
 const CONTEXT: usize = 64;
 
 /// The released file's SHA-256, as the Dockerfile pins it: the kernel
 /// implements this graph alone.
-pub const SHA256: &str = "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3";
+pub(crate) const SHA256: &str = "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3";
 
 /// What the 16 kHz branch (the If on `sr == 16000`, its `then_branch`)
 /// prefixes its Constants' outputs with.
@@ -38,7 +38,7 @@ const BRANCH: &str = "If_0_then_branch__Inline_0__";
 
 /// The branch's weights the kernel reads, by the names the graph gives
 /// them inside the branch, with their shapes.
-pub const TENSORS: [(&str, &[usize]); 15] = [
+pub(crate) const TENSORS: [(&str, &[usize]); 15] = [
     ("stft.forward_basis_buffer", &[258, 1, 256]),
     ("encoder.0.reparam_conv.weight", &[128, 129, 3]),
     ("encoder.0.reparam_conv.bias", &[128]),
@@ -58,7 +58,7 @@ pub const TENSORS: [(&str, &[usize]); 15] = [
 
 /// The branch's weights, each in [`TENSORS`]'s order as the file holds it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Weights(pub Vec<Vec<f32>>);
+pub struct Weights(Vec<Vec<f32>>);
 
 impl Weights {
     /// The weights of the released file whose bytes are `file`: its hash
@@ -144,13 +144,13 @@ fn pack(w: &Weights) -> (Vec<f32>, Vec<(&'static str, usize)>) {
 
 /// Which stream holds which slot. Empty until the detector warms.
 #[derive(Debug, Default)]
-pub struct Slots {
+pub(crate) struct Slots {
     held: HashMap<u64, u32>,
     free: Vec<u32>,
 }
 
 impl Slots {
-    pub fn new(n: usize) -> Self {
+    pub(crate) fn new(n: usize) -> Self {
         Self {
             held: HashMap::new(),
             free: (0..n as u32).rev().collect(),
@@ -158,7 +158,7 @@ impl Slots {
     }
 
     /// `stream`'s slot, a free one taken on its first frame; `None` when none is free.
-    pub fn get(&mut self, stream: u64) -> Option<u32> {
+    pub(crate) fn get(&mut self, stream: u64) -> Option<u32> {
         if let Some(&s) = self.held.get(&stream) {
             return Some(s);
         }
@@ -168,7 +168,7 @@ impl Slots {
     }
 
     /// Frees `stream`'s slot, returning it for zeroing.
-    pub fn forget(&mut self, stream: u64) -> Option<u32> {
+    pub(crate) fn forget(&mut self, stream: u64) -> Option<u32> {
         let s = self.held.remove(&stream)?;
         self.free.push(s);
         Some(s)
@@ -177,20 +177,20 @@ impl Slots {
 
 /// A call's frames as the kernel takes them.
 #[derive(Debug, PartialEq)]
-pub struct Call {
+pub(crate) struct Call {
     /// Each stream with a slot, in the order its first frame came: its slot,
     /// its first frame in `order`, its frame count.
-    pub lanes: Vec<[u32; 3]>,
+    pub(crate) lanes: Vec<[u32; 3]>,
     /// The call's frames the kernel runs, each lane's in its order: frame `k`
     /// of the launch is the call's frame `order[k]`.
-    pub order: Vec<usize>,
+    pub(crate) order: Vec<usize>,
     /// Streams with frames in the call and no slot, in the order they came:
     /// their frames are heard as silence.
-    pub refused: Vec<u64>,
+    pub(crate) refused: Vec<u64>,
 }
 
 impl Call {
-    pub fn plan(slots: &mut Slots, frames: &[Frame]) -> Self {
+    pub(crate) fn plan(slots: &mut Slots, frames: &[Frame]) -> Self {
         let mut lane_of: HashMap<u64, Option<usize>> = HashMap::new();
         let mut members: Vec<(u32, Vec<usize>)> = Vec::new();
         let mut refused = Vec::new();

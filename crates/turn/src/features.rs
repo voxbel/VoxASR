@@ -58,7 +58,7 @@ impl Whisper {
         assert_eq!(audio.len(), SAMPLES, "a window is 8 s");
         let x = normalise(audio);
         let mut out = vec![0.0f32; N_MELS * FRAMES];
-        let peak = self.frames(&x, 0, &mut out);
+        let peak = self.frames::<FRAMES>(&x, 0, &mut out);
         floored(&mut out, peak);
         out
     }
@@ -91,7 +91,7 @@ impl Whisper {
         let mut out = vec![0.0f32; n * per];
         if blocks == 1 {
             out.par_chunks_mut(per).enumerate().for_each(|(i, dst)| {
-                let peak = self.frames(&normalised(i), 0, dst);
+                let peak = self.frames::<FRAMES>(&normalised(i), 0, dst);
                 floored(dst, peak);
             });
             return out;
@@ -102,7 +102,12 @@ impl Whisper {
             .into_par_iter()
             .map(|i| {
                 let mut part = vec![0.0f32; N_MELS * len];
-                let peak = self.frames(&xs[i / blocks], i % blocks * len, &mut part);
+                let (x, from) = (&xs[i / blocks], i % blocks * len);
+                let peak = match blocks {
+                    2 => self.frames::<{ FRAMES / 2 }>(x, from, &mut part),
+                    4 => self.frames::<{ FRAMES / 4 }>(x, from, &mut part),
+                    _ => self.frames::<{ FRAMES / 8 }>(x, from, &mut part),
+                };
                 (part, peak)
             })
             .collect();
@@ -120,10 +125,11 @@ impl Whisper {
         out
     }
 
-    /// The log10 mel energies of the normalised window `x`'s frames `from..`, as many as fill `out`
-    /// (`[N_MELS][out.len() / N_MELS]`); their largest.
-    fn frames(&self, x: &[f32], from: usize, out: &mut [f32]) -> f32 {
-        let len = out.len() / N_MELS;
+    /// The log10 mel energies of the normalised window `x`'s frames `from..from + LEN` into `out`
+    /// (`[N_MELS][LEN]`); their largest.
+    fn frames<const LEN: usize>(&self, x: &[f32], from: usize, out: &mut [f32]) -> f32 {
+        let len = LEN;
+        assert_eq!(out.len(), N_MELS * LEN);
         // `center=True`, `pad_mode="reflect"`.
         let pad = N_FFT / 2;
         let at = |i: isize| -> f32 {
@@ -171,15 +177,14 @@ impl Whisper {
     }
 }
 
-/// The blocks each of `n` windows is split into on a pool of `threads`: the fewest of 1, 2, 4 and 8 that make a task
-/// a thread, or 8. A window on one thread takes about 1.6 times as long when its core's other hardware thread runs
-/// another, and a step takes as long as its slowest window: with fewer windows than threads, which threads run them
-/// decides the step's time. Splitting costs a copy, so a batch with a window a thread keeps windows whole.
+/// The blocks each of `n` windows is split into on a pool of `threads`: the most of 1, 2, 4 and 8 that leave a
+/// thread for each task. A window on one thread takes about 1.6 times as long when its core's other hardware thread
+/// runs another, and a step takes as long as its slowest window: with fewer windows than threads, which threads run
+/// them decides the step's time. More tasks than threads leave some threads two, and splitting costs a copy, so a
+/// batch with a window a thread keeps windows whole.
 pub(crate) fn blocks(n: usize, threads: usize) -> usize {
-    if n == 0 {
-        return 1;
-    }
-    threads.div_ceil(n).next_power_of_two().min(MAX_BLOCKS)
+    let fit = threads / n.max(1);
+    [8, 4, 2].into_iter().find(|&k| k <= fit).unwrap_or(1)
 }
 
 /// Whisper's dynamic range and scale: each value at least `peak` less 8, then `(v + 4) / 4`.
@@ -297,23 +302,28 @@ mod tests {
         }
     }
 
-    /// A task a thread where 8 blocks allow it; a window a task once there is one a thread.
+    /// As many tasks as threads at most, as many as 8 blocks a window allow; whole windows once there is one a
+    /// thread.
     #[test]
-    fn the_blocks_give_the_pool_a_task_a_thread() {
-        assert_eq!(blocks(0, 48), 1);
-        assert_eq!(blocks(1, 48), 8);
-        assert_eq!(blocks(6, 48), 8);
-        assert_eq!(blocks(7, 48), 8);
-        assert_eq!(blocks(12, 48), 4);
-        assert_eq!(blocks(13, 48), 4);
-        assert_eq!(blocks(16, 48), 4);
-        assert_eq!(blocks(24, 48), 2);
-        assert_eq!(blocks(25, 48), 2);
-        assert_eq!(blocks(47, 48), 2);
-        assert_eq!(blocks(48, 48), 1);
-        assert_eq!(blocks(256, 48), 1);
-        assert_eq!(blocks(4, 8), 2);
-        assert_eq!(blocks(8, 8), 1);
-        assert_eq!(blocks(1, 1), 1);
+    fn the_blocks_never_give_the_pool_more_tasks_than_threads() {
+        for (n, threads, want) in [
+            (0, 48, 8),
+            (1, 48, 8),
+            (6, 48, 8),
+            (7, 48, 4),
+            (12, 48, 4),
+            (13, 48, 2),
+            (16, 48, 2),
+            (24, 48, 2),
+            (25, 48, 1),
+            (32, 48, 1),
+            (48, 48, 1),
+            (256, 48, 1),
+            (4, 8, 2),
+            (8, 8, 1),
+            (1, 1, 1),
+        ] {
+            assert_eq!(blocks(n, threads), want, "{n} windows on {threads} threads");
+        }
     }
 }

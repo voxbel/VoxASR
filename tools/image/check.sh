@@ -69,7 +69,7 @@ src=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 container=$(docker create "$image")
 running=
-trap 'docker rm -f "$container" $running > /dev/null 2>&1; rm -rf "$work"' EXIT
+trap 'docker rm -f -v "$container" $running > /dev/null 2>&1; rm -rf "$work"' EXIT
 
 # The licence files: the CUDA EULA and tools/image/licenses, each present and not empty.
 eula=/opt/voxasr/licenses/cuda.EULA
@@ -262,7 +262,7 @@ if [ "$gpu" = 1 ]; then
     *) echo "PID 1 is not the server: '$pid1'"; exit 1 ;;
   esac
   echo "entrypoint: the server PID 1"
-  docker rm -f "$running" > /dev/null
+  docker rm -f -v "$running" > /dev/null
   running=
 
   turn=$(cargo test --manifest-path "$src/Cargo.toml" -p voxasr-turn --features gpu --test gpu --no-run \
@@ -343,7 +343,7 @@ awk '$6 ~ /^\// {print $6}' /proc/1/maps | sort -u | while read -r f; do
   fi
 done
 EOF
-    docker container rm -f "$running" > /dev/null
+    docker container rm -f -v "$running" > /dev/null
     running=
     mapped_cuda=$(sed -n 's/^cuda //p' "$work/maps" | LC_ALL=C sort | xargs)
     want_cuda=$(printf '%s\n' "${cuda_libs[@]}" | LC_ALL=C sort | xargs)
@@ -376,7 +376,7 @@ if [ "$minimal" = 1 ]; then
       running=$(docker run -d --gpus all -p 127.0.0.1::8000 -v "$package:/model:ro" \
         -v "/dev/null:$cuda_lib/$lib:ro" "$image" --model /model)
       state=$(until_ready "$running")
-      docker container rm -f "$running" > /dev/null
+      docker container rm -f -v "$running" > /dev/null
       running=
       case $state in
         "exited 0" | ready | timeout) echo "not needed: $lib ($state)"; status=1 ;;

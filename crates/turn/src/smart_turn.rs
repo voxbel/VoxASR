@@ -18,7 +18,7 @@ use crate::{Device, Error, ort};
 pub const BATCH: usize = 256;
 
 /// `run` over `items` in order, at most [`BATCH`] at a time: each item's result in its place.
-fn batched<T, E>(
+pub(crate) fn batched<T, E>(
     items: &[T],
     mut run: impl FnMut(&[T]) -> Result<Vec<f32>, E>,
 ) -> Result<Vec<f32>, E> {
@@ -67,12 +67,30 @@ impl SmartTurn {
             .par_chunks_mut(per)
             .zip(turns.par_iter())
             .for_each(|(dst, audio)| dst.copy_from_slice(&self.whisper.log_mel(&window(audio))));
-        let tensor = Tensor::from_array(([turns.len(), N_MELS, FRAMES], input)).map_err(ort)?;
+        self.features_run(input)
+    }
+
+    /// One run over a batch's Whisper features, `[n][N_MELS][FRAMES]`, each window's probability.
+    pub fn features_run(&mut self, input: Vec<f32>) -> Result<Vec<f32>, Error> {
+        let n = input.len() / (N_MELS * FRAMES);
+        if input.len() != n * N_MELS * FRAMES {
+            return Err(Error::Model(
+                "smart turn features".into(),
+                format!(
+                    "{} values, not whole windows of {N_MELS} x {FRAMES}",
+                    input.len()
+                ),
+            ));
+        }
+        if n == 0 {
+            return Ok(Vec::new());
+        }
+        let tensor = Tensor::from_array(([n, N_MELS, FRAMES], input)).map_err(ort)?;
         let outputs = self
             .session
             .run(ort::inputs!["input_features" => tensor])
             .map_err(ort)?;
-        self.ran.insert(turns.len());
+        self.ran.insert(n);
         let (_, p) = outputs["logits"].try_extract_tensor::<f32>().map_err(ort)?;
         Ok(p.iter().map(|v| v.clamp(0.0, 1.0)).collect())
     }
@@ -88,7 +106,7 @@ pub fn window(audio: &[f32]) -> Vec<f32> {
 
 /// The runs warming at `sizes` takes: each size in batches of at most
 /// [`BATCH`], as scoring runs it.
-fn warm_batches(sizes: &[usize]) -> Vec<usize> {
+pub(crate) fn warm_batches(sizes: &[usize]) -> Vec<usize> {
     sizes
         .iter()
         .flat_map(|&n| (0..n).step_by(BATCH).map(move |at| (n - at).min(BATCH)))

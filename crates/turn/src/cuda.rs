@@ -2,5 +2,7 @@
 //! context, each on its own CUDA stream.
 
 pub mod silero;
+pub mod smart_turn;
 
 pub use silero::Silero;
+pub use smart_turn::SmartTurn;

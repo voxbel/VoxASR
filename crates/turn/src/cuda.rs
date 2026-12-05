@@ -1,0 +1,6 @@
+//! The turn models on VoxASR's own kernels, on the backend's card and CUDA
+//! context, each on its own CUDA stream.
+
+pub mod silero;
+
+pub use silero::Silero;

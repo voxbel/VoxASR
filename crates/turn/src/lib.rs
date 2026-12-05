@@ -6,6 +6,7 @@ use std::path::Path;
 use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 
+pub mod cuda;
 pub mod features;
 pub mod silero;
 pub mod smart_turn;
@@ -19,6 +20,8 @@ pub enum Error {
     Ort(String),
     #[error("{0}: {1}")]
     Model(String, String),
+    #[error("CUDA: {0}")]
+    Cuda(String),
 }
 
 /// Where a model runs.

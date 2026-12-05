@@ -11,7 +11,7 @@ docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/
   --model nvidia/nemotron-speech-streaming-en-0.6b
 ```
 
-32 locales across 28 languages, with Nemotron 3.5 ASR (leave out `--language` and the model detects the language):
+32 locales across 28 languages, with Nemotron 3.5 ASR (leave out `--language` and the model transcribes the language it hears, naming it where it ends a sentence):
 
 ```sh
 docker run --gpus all -p 8000:8000 -p 50051:50051 -v voxasr-cache:/cache voxbel/voxasr \
@@ -23,7 +23,7 @@ The first start downloads the model from Hugging Face, lays out its weights, com
 ## Features
 
 - **Deepgram, OpenAI and Riva APIs.** Deepgram `/v1/listen` and `/v2/listen`, OpenAI Realtime transcription and `/v1/audio/transcriptions`, and NVIDIA Riva's gRPC API. CI runs each vendor's SDK, and LiveKit's and Pipecat's plugins, against the server.
-- **Two NVIDIA models.** Nemotron ASR Streaming for English, and Nemotron 3.5 ASR for 32 locales across 28 languages, each stream fixing its language or having it detected.
+- **Two NVIDIA models.** Nemotron ASR Streaming for English, and Nemotron 3.5 ASR for 32 locales across 28 languages, each stream fixing its language or leaving it to the model.
 - **NeMo's accuracy.** In fp16, word error rate is within 0.02 points of NVIDIA's NeMo reference at every lookahead on the English model ([accuracy](docs/benchmarks.md#accuracy)), and no more than 0.1 above it on 3.5 ([Nemotron 3.5](docs/benchmarks.md#nemotron-35)).
 - **Streams per card.** At 160 ms in FP8, 5,952 live streams on an RTX PRO 6000 and 1,408 on an L4 ([capacity](docs/benchmarks.md#capacity-at-160-ms)).
 - **Lookahead per stream.** How much future audio the model waits for: shorter answers sooner, longer is more accurate. The server runs one model, so it reads the model name Deepgram, OpenAI and Riva clients can already set as the lookahead: `voxasr-160` asks for 160 ms. A lookahead the model has but the server did not load is refused, and any other name gets the default. This works on `/v1/listen`, `/v1/realtime` and Riva's streaming API.

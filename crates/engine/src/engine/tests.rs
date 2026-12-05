@@ -5635,6 +5635,45 @@ fn a_tag_that_joins_a_held_final_is_in_no_event_and_the_final_carries_its_locale
     assert_eq!(languages(&tagged), [Some("de-DE".to_owned()), None]);
 }
 
+/// A final reports the last tag in its own utterance only: the next
+/// utterance, with text and no tag, reports none though the one before it
+/// had one.
+#[test]
+fn an_utterance_without_a_tag_reports_none_after_one_with_a_tag() {
+    let placed = vec![
+        Some(5),
+        Some(PERIOD),
+        Some(TAG),
+        N,
+        N,
+        N,
+        N,
+        N,
+        Some(6),
+        N,
+        N,
+        N,
+        N,
+        N,
+        N,
+    ];
+    let events = placed_560(&placed, 3, 0);
+    let finals: Vec<_> = events
+        .iter()
+        .filter(|e| matches!(e, Event::Final { .. }))
+        .collect();
+    let m = placed_marks(&events);
+    assert!(
+        m.contains(&"FEndpoint:5,1001".to_owned()) && m.contains(&"FEndpoint:6".to_owned()),
+        "two utterances, each ended: {m:?}"
+    );
+    assert_eq!(
+        languages(&events)[..2],
+        [Some("de-DE".to_owned()), None],
+        "{finals:?}"
+    );
+}
+
 #[test]
 fn an_end_inside_a_window_splits_its_tokens_between_the_final_and_the_next_utterance() {
     // A token on frame 0, five blanks end it on frame 5, a token on frame 6.

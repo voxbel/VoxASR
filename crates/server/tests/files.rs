@@ -1039,3 +1039,47 @@ async fn a_files_language_reaches_its_stream_and_one_the_dictionary_lacks_is_ref
     }
     server.drain().await;
 }
+
+/// A file reports the last tag the model wrote anywhere in it: here the tag
+/// is mid-file and its end has none. `verbose_json`'s `language` and `json`'s
+/// `languages` both carry it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_reports_the_last_tag_written_anywhere_in_it() {
+    let dir = tempfile::tempdir().unwrap();
+    voxasr_model::synthetic::write_prompted(dir.path());
+    let mut o = options(dir.path());
+    o.precision = Some(voxasr_server::Precision::Fp16);
+    // 16 to 18 are letters and 12 the tag `<de-DE>`.
+    let mut placed = vec![Some(16), Some(17), Some(12)];
+    placed.extend(std::iter::repeat_n(None, 20));
+    placed.push(Some(18));
+    let voxasr_server::Device::Fake(device) = &mut o.device else {
+        unreachable!("the tests' options run the fake")
+    };
+    device.script = Some(voxasr_engine::fake::Script::Placed(placed));
+    let server = Server::start(o).await.unwrap();
+    let audio = wav(16_000, 3.0);
+    let r = post(
+        server.addr(),
+        &[("response_format", "verbose_json")],
+        wav_file(&audio),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        (r.json()["text"].as_str(), r.json()["language"].as_str()),
+        (Some("efghij"), Some("de")),
+        "{}",
+        r.body
+    );
+    let r = post(server.addr(), &[], wav_file(&audio), None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(
+        r.json().get("languages"),
+        Some(&serde_json::json!([{"code": "de"}])),
+        "{}",
+        r.body
+    );
+    server.drain().await;
+}

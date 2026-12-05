@@ -7,6 +7,7 @@
 //! it is checked, so a backend that opens a file it did not name fails.
 
 pub mod calibration;
+pub mod onnx;
 pub mod release;
 pub mod runtime;
 #[cfg(any(test, feature = "fake"))]

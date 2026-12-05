@@ -95,7 +95,12 @@ fn model(graph: &[u8]) -> Vec<u8> {
 }
 
 fn fixture(name: &str) -> Vec<u8> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/").to_owned() + name;
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../backend-ort/tests/fixtures/"
+    )
+    .to_owned()
+        + name;
     std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 

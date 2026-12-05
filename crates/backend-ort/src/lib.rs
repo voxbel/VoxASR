@@ -12,7 +12,6 @@
 #![allow(unsafe_code)]
 
 pub mod copies;
-pub mod onnx;
 
 use std::ffi::{CString, c_void};
 use std::path::Path;
@@ -24,7 +23,7 @@ use ort::session::{IoBinding, Session};
 use ort::value::{DynValue, Shape, Tensor};
 use voxasr_engine::backend::{Backend, BackendError, BackendSpec, GroupSpec};
 use voxasr_engine::layout::Run;
-use voxasr_model::Package;
+use voxasr_model::{Package, onnx};
 
 use crate::copies::Copies;
 

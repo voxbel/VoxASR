@@ -11,6 +11,9 @@ use serde_json::Value;
 use voxasr_engine::scorer::{Ask, Scorer};
 use voxasr_turn::{Device, Silero, SmartTurn};
 
+#[path = "gpu/silero_kernel.rs"]
+mod silero_kernel;
+
 fn init() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {

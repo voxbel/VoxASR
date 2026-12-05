@@ -38,7 +38,7 @@ threads-required = "num-test-threads"
 
 # Times on the card: the card to itself.
 [[profile.gpu.overrides]]
-filter = "test(=every_buckets_product_time_is_within_five_percent_of_the_heuristics_own_pick) | test(=the_searchs_first_timing_reads_the_own_pick_against_itself) | test(=backend::a_start_at_the_checks_fit_gets_past_the_slab_and_one_past_it_is_refused) | test(=probe_largest_allocation_against_free) | test(=probe_first_timing) | test(=backend::step_time_through_the_backend_at_184_and_200_rows) | test(/^backend::each_clip_/) | test(=row_ranges_within_five_percent_of_the_heuristic) | test(/^backend::probe_/) | test(=probe_position_clean_candidates)"
+filter = "test(=silero_kernel::the_time_a_call_takes_against_onnx_runtimes_cuda_provider) | test(=every_buckets_product_time_is_within_five_percent_of_the_heuristics_own_pick) | test(=the_searchs_first_timing_reads_the_own_pick_against_itself) | test(=backend::a_start_at_the_checks_fit_gets_past_the_slab_and_one_past_it_is_refused) | test(=probe_largest_allocation_against_free) | test(=probe_first_timing) | test(=backend::step_time_through_the_backend_at_184_and_200_rows) | test(/^backend::each_clip_/) | test(=row_ranges_within_five_percent_of_the_heuristic) | test(/^backend::probe_/) | test(=probe_position_clean_candidates)"
 threads-required = "num-test-threads"
 
 # The range table's search times every candidate at every bucket of the

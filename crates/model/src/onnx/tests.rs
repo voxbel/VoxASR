@@ -297,11 +297,14 @@ fn a_tensor_with_its_data_outside_is_refused_naming_it() {
     assert!(e.to_string().contains("w"), "{e}");
 }
 
+/// A tensor's name, dims, data type and data fields.
+type Case<'a> = (&'a str, &'a [u64], u64, Vec<Vec<u8>>);
+
 /// Raw bytes of another length than the dims and type make, a value count other than the dims', and a type
 /// the reader does not decode (a string) are each refused by name.
 #[test]
 fn a_tensor_whose_data_does_not_fit_its_dims_or_type_is_refused_naming_it() {
-    let cases: [(&str, &[u64], u64, Vec<Vec<u8>>); 4] = [
+    let cases: [Case; 4] = [
         ("short", &[2], 1, vec![bytes(9, &1.0f32.to_le_bytes())]),
         ("ragged", &[2, 2], 1, vec![bytes(9, &[0; 15])]),
         ("few", &[3], 7, vec![number(7, 1), number(7, 2)]),

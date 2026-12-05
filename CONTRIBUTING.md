@@ -37,7 +37,7 @@ Each crate's `tests/gpu.rs` needs a card and a model package. The tests that rea
 
 ```sh
 tools/ort/fetch.sh <dir>    # prints the ORT_DYLIB_PATH to give
-VOXASR_PACKAGE=<package> ORT_DYLIB_PATH=<dir>/lib/libonnxruntime.so.1.31.1 \
+VOXASR_PACKAGE=<package> ORT_DYLIB_PATH=<dir>/onnxruntime-gpu-1.31.1/lib/libonnxruntime.so.1.31.1 \
   cargo nextest run --workspace --all-features --profile gpu
 ```
 

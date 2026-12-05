@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ONNX Runtime 1.31.1's GPU build for the tests that read against it: the wheel fetched and checked against its
-# SHA-256, and its libraries, without its TensorRT provider, laid out in DIR/lib with its licence and notices in
-# DIR. Prints the ORT_DYLIB_PATH to give the tests. Its CUDA provider loads CUDA 13's cuBLAS and cuDNN 9 from the
-# loader path. A wheel already in DIR is checked and kept.
+# SHA-256, and its libraries, without its TensorRT provider, laid out in DIR/onnxruntime-gpu-1.31.1/lib with its
+# licence and notices beside lib. Nothing else in DIR is touched. Prints the ORT_DYLIB_PATH to give the tests. Its
+# CUDA provider loads CUDA 13's cuBLAS and cuDNN 9 from the loader path. A wheel already in DIR is checked and kept.
 #
 #     tools/ort/fetch.sh DIR
 set -euo pipefail
@@ -32,9 +32,10 @@ with zipfile.ZipFile(whl) as z:
         if lib or name in ("onnxruntime/LICENSE", "onnxruntime/ThirdPartyNotices.txt"):
             z.extract(name, out)
 PY
-rm -rf "${dir:?}/lib"
-mkdir "$dir/lib"
-cp -a "$work"/onnxruntime/capi/*.so* "$dir/lib/"
-cp "$work/onnxruntime/LICENSE" "$dir/LICENSE"
-cp "$work/onnxruntime/ThirdPartyNotices.txt" "$dir/ThirdPartyNotices.txt"
-echo "ORT_DYLIB_PATH=$(cd "$dir/lib" && pwd)/libonnxruntime.so.1.31.1"
+laid=$dir/onnxruntime-gpu-1.31.1
+mkdir "$work/laid" "$work/laid/lib"
+cp -a "$work"/onnxruntime/capi/*.so* "$work/laid/lib/"
+cp "$work/onnxruntime/LICENSE" "$work/onnxruntime/ThirdPartyNotices.txt" "$work/laid/"
+rm -rf "${laid:?}"
+cp -a "$work/laid" "$laid"
+echo "ORT_DYLIB_PATH=$(cd "$laid/lib" && pwd)/libonnxruntime.so.1.31.1"

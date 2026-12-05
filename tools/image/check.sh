@@ -6,6 +6,7 @@
 #   its SHA-256;
 # - no TensorRT library is in it (libnvinfer*, libnvonnxparser*, ONNX Runtime's TensorRT provider), nor TensorRT's
 #   licence;
+# - no ONNX Runtime library or licence is in it: the turn models run on the server's own kernels;
 # - no CUDA forward-compatibility driver is in it: no libcuda of its own, no compat directory, package or loader entry;
 # - the container toolkit's requirement (NVIDIA_REQUIRE_CUDA) is the server's floor, CUDA 13.0;
 # - it starts through NVIDIA's entrypoint, which prints the base image's banner and passes the arguments on;
@@ -14,17 +15,20 @@
 # With --gpu, on a host with a card:
 # - the server runs the cuda backend on it, logs the card, and is PID 1;
 # - the server reads this host's own driver: the CUDA version its start log gives is the one nvidia-smi gives;
-# - crates/turn's GPU tests pass inside the image, the turn models on ONNX Runtime's CUDA provider there, once this
-#   host's glibc, which built them, is no newer than the image's;
-# - with --package, a start asking for more state rows than the card holds is refused on the cuda backend.
+# - crates/turn's GPU tests that need no ONNX Runtime (each stage, batch and position) pass inside the image, the
+#   turn models' kernels on its own NVRTC and cuBLASLt, once this host's glibc, which built them, is no newer than the
+#   image's; the tests that read against ONNX Runtime need the `ort` feature and run outside it;
+# - with --package, a start asking for more state rows than the card holds is refused on the cuda backend, and a start
+#   whose scorer or voice detector is another file than its release is refused, naming the file and the SHA-256 the
+#   release has.
 #
 #     tools/image/check.sh <image> [--minimal] [--gpu [--package <dir>]]
 #     tools/image/check.sh --rows-verdict <log> <exit status>
 #
 # Copies /opt/voxasr/cuda-include and the image's own NVRTC out of a stopped container, then runs crates/backend-cuda's
 # every_kernel_builds_against_the_cuda_include against them from this tree. --minimal runs that again without each
-# header in turn and fails if any run passes. --gpu builds crates/turn's GPU test binary from this tree and runs it in
-# the image, the tree mounted read-only at its own path. --rows-verdict gives the --package run's verdict on any start's
+# header in turn and fails if any run passes. --gpu builds crates/turn's GPU test binary from this tree without `ort`
+# and runs it in the image, the tree mounted read-only at its own path. --rows-verdict gives the --package run's verdict on any start's
 # log and exit status, so a start outside the image is judged by the same lines.
 set -euo pipefail
 
@@ -62,9 +66,8 @@ container=$(docker create "$image")
 running=
 trap 'docker rm -f "$container" $running > /dev/null 2>&1; rm -rf "$work"' EXIT
 
-# The licence files: the base image's, the wheels' and tools/image/licenses, each present and not empty.
-licences=(/NGC-DL-CONTAINER-LICENSE /opt/voxasr/licenses/onnxruntime.LICENSE
-  /opt/voxasr/licenses/onnxruntime.ThirdPartyNotices.txt)
+# The licence files: the base image's and tools/image/licenses, each present and not empty.
+licences=(/NGC-DL-CONTAINER-LICENSE)
 for f in "$src"/tools/image/licenses/*; do licences+=("/opt/voxasr/licenses/${f##*/}"); done
 missing=0
 for f in "${licences[@]}"; do
@@ -101,6 +104,11 @@ listing=$(docker run --rm --user 0 --entrypoint sh "$image" -c 'find / -xdev \( 
 found=$(grep -E '^(libnvinfer|libnvonnxparser|libonnxruntime_providers_tensorrt)|^tensorrt\.LICENSE' <<< "$listing" || true)
 if [ -n "$found" ]; then echo "TensorRT in the image:"; echo "$found"; exit 1; fi
 echo "tensorrt: none"
+
+# ONNX Runtime: none of its libraries or licence files, anywhere in the image.
+found=$(grep -iE '^libonnxruntime|^onnxruntime' <<< "$listing" || true)
+if [ -n "$found" ]; then echo "ONNX Runtime in the image:"; echo "$found"; exit 1; fi
+echo "onnx runtime: none"
 
 # CUDA's forward-compatibility driver: it runs only on data-centre and select server cards, and the container
 # toolkit's hook loads it by the host driver's version alone, so elsewhere cuInit fails. The host's own libcuda is
@@ -211,7 +219,7 @@ for l in sys.stdin:
   fi
   if ! timeout 900 docker run --rm --gpus all -v "$src:$src:ro" -v "$turn:/opt/check/turn-gpu:ro" \
     -e VOXASR_SILERO_VAD=/opt/voxasr/turn/silero_vad.onnx --entrypoint /opt/check/turn-gpu "$image" \
-    --test-threads 1 > "$work/turn.log" 2>&1; then
+    --test-threads 1 > "$work/turn.log" 2>&1 || ! grep -qE '^test result: ok\. [1-9]' "$work/turn.log"; then
     tail -30 "$work/turn.log"
     echo "the turn models' GPU tests fail in the image"
     exit 1
@@ -228,6 +236,25 @@ for l in sys.stdin:
       exit 1
     fi
     echo "too many rows on the card: refused, $(grep -m1 -o '[0-9]* state rows[^:]*' "$work/rows.log")"
+
+    # Each turn model given the other's file: refused on the card, naming the file and the hash it wants.
+    turn_dir=/opt/voxasr/turn
+    for refusal in \
+      "--turn-scorer smart-turn --smart-turn $turn_dir/silero_vad.onnx|silero_vad.onnx|$(sed -n 's/^ARG SMART_TURN_SHA256=//p' "$src/Dockerfile")" \
+      "--turn-vad $turn_dir/smart-turn-v3.2-gpu.onnx|smart-turn-v3.2-gpu.onnx|$(sed -n 's/^ARG SILERO_VAD_SHA256=//p' "$src/Dockerfile")"; do
+      IFS='|' read -r flags file want <<< "$refusal"
+      rc=0
+      # shellcheck disable=SC2086
+      timeout 900 docker run --rm --gpus all -v "$package:/model:ro" "$image" --model /model $flags \
+        > "$work/turn-refused.log" 2>&1 || rc=$?
+      line=$(grep -m1 ERROR "$work/turn-refused.log" || true)
+      if [ "$rc" = 0 ] || [ "$rc" = 124 ] || [ -z "$want" ] || [[ $line != *"$file"* ]] || [[ $line != *"$want"* ]]; then
+        tail -20 "$work/turn-refused.log"
+        echo "a start with $flags was not refused naming $file and $want (exit $rc)"
+        exit 1
+      fi
+      echo "turn model of another file ($flags): refused, ${line#*ERROR }"
+    done
   fi
 fi
 

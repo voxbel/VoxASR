@@ -33,10 +33,11 @@ The Python tools have their own tests: `python3 -I -m unittest discover -s tools
 
 ## GPU tests
 
-Each crate's `tests/gpu.rs` needs a card, a model package and the ONNX Runtime the Dockerfile installs:
+Each crate's `tests/gpu.rs` needs a card and a model package. The tests that read against ONNX Runtime need its GPU build, which `tools/ort/fetch.sh` fetches, checks and lays out; crates/turn's also need its `ort` feature, and its other GPU tests need no ONNX Runtime:
 
 ```sh
-VOXASR_PACKAGE=<package> ORT_DYLIB_PATH=<libonnxruntime.so> \
+tools/ort/fetch.sh <dir>    # prints the ORT_DYLIB_PATH to give
+VOXASR_PACKAGE=<package> ORT_DYLIB_PATH=<dir>/lib/libonnxruntime.so.1.31.1 \
   cargo nextest run --workspace --all-features --profile gpu
 ```
 

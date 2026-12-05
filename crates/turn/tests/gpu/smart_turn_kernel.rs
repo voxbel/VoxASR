@@ -670,9 +670,10 @@ fn sizes() -> Vec<usize> {
 }
 
 /// The time a batch takes, ours against ONNX Runtime's CUDA provider, at each size the server warms,
-/// and the device memory each holds after warming: the median of 10 calls after 2, each its features
-/// made on the CPU, copied up, run and its probabilities down. Printed, not asserted: the record is the
-/// run's log.
+/// and the device memory each holds after warming: the median of 10 calls after 2. Each call timed
+/// whole (its features made on the CPU, copied up, run and its probabilities down), and in two parts:
+/// the features alone, the same code on both sides, and the model's run on ready features. Printed,
+/// not asserted: the record is the run's log.
 #[test]
 fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
     let all: Vec<Ask> = windows().into_iter().map(ask).collect();
@@ -701,22 +702,43 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
         v.sort_by(f64::total_cmp);
         v[v.len() / 2]
     };
-    eprintln!("windows,ours ms,onnx runtime cuda ms");
+    let times = |f: &mut dyn FnMut()| {
+        let mut t = Vec::new();
+        for i in 0..12 {
+            let t0 = Instant::now();
+            f();
+            if i >= 2 {
+                t.push(t0.elapsed().as_secs_f64() * 1e3);
+            }
+        }
+        median(t)
+    };
+    let whisper = Whisper::new();
+    let per = N_MELS * FRAMES;
+    let features = |batch: &[Ask]| {
+        let mut input = vec![0.0f32; batch.len() * per];
+        input
+            .par_chunks_mut(per)
+            .zip(batch.par_iter())
+            .for_each(|(dst, a)| dst.copy_from_slice(&whisper.log_mel(&window(&a.audio))));
+        input
+    };
+    eprintln!(
+        "windows,ours ms,onnx runtime cuda ms,features ms,ours run ms,onnx runtime cuda run ms"
+    );
     for &b in &sizes {
         let batch: Vec<Ask> = (0..b).map(|j| all[j % all.len()].clone()).collect();
-        let time = |s: &mut dyn Scorer| {
-            let mut t = Vec::new();
-            for i in 0..12 {
-                let t0 = Instant::now();
-                assert_eq!(s.score(&batch).len(), b);
-                if i >= 2 {
-                    t.push(t0.elapsed().as_secs_f64() * 1e3);
-                }
-            }
-            median(t)
-        };
-        let (a, z) = (time(&mut mine), time(&mut theirs));
-        eprintln!("{b},{a:.2},{z:.2}");
+        let a = times(&mut || assert_eq!(mine.score(&batch).len(), b));
+        let z = times(&mut || assert_eq!(theirs.score(&batch).len(), b));
+        let f = times(&mut || assert_eq!(features(&batch).len(), b * per));
+        let input = features(&batch);
+        let ar = times(&mut || assert_eq!(mine.features_run(&input).unwrap().len(), b));
+        let mut copies: Vec<Vec<f32>> = (0..12).map(|_| input.clone()).collect();
+        let zr = times(&mut || {
+            let x = copies.pop().unwrap();
+            assert_eq!(theirs.features_run(x).unwrap().len(), b)
+        });
+        eprintln!("{b},{a:.2},{z:.2},{f:.2},{ar:.2},{zr:.2}");
     }
 }
 

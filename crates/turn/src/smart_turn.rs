@@ -67,12 +67,26 @@ impl SmartTurn {
             .par_chunks_mut(per)
             .zip(turns.par_iter())
             .for_each(|(dst, audio)| dst.copy_from_slice(&self.whisper.log_mel(&window(audio))));
-        let tensor = Tensor::from_array(([turns.len(), N_MELS, FRAMES], input)).map_err(ort)?;
+        self.features_run(input)
+    }
+
+    /// One run over a batch's Whisper features, `[n][N_MELS][FRAMES]`, each window's probability.
+    pub fn features_run(&mut self, input: Vec<f32>) -> Result<Vec<f32>, Error> {
+        let n = input.len() / (N_MELS * FRAMES);
+        assert_eq!(
+            input.len(),
+            n * N_MELS * FRAMES,
+            "features of {N_MELS} x {FRAMES} each"
+        );
+        if n == 0 {
+            return Ok(Vec::new());
+        }
+        let tensor = Tensor::from_array(([n, N_MELS, FRAMES], input)).map_err(ort)?;
         let outputs = self
             .session
             .run(ort::inputs!["input_features" => tensor])
             .map_err(ort)?;
-        self.ran.insert(turns.len());
+        self.ran.insert(n);
         let (_, p) = outputs["logits"].try_extract_tensor::<f32>().map_err(ort)?;
         Ok(p.iter().map(|v| v.clamp(0.0, 1.0)).collect())
     }

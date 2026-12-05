@@ -562,9 +562,22 @@ impl SmartTurn {
             .par_chunks_mut(per)
             .zip(turns.par_iter())
             .for_each(|(dst, audio)| dst.copy_from_slice(&self.whisper.log_mel(&window(audio))));
+        self.features_run(&input)
+    }
+
+    /// One run over a batch's Whisper features, `[n][N_MELS][FRAMES]` with n at most
+    /// [`BATCH`]: copied up, run, each window's probability down.
+    pub fn features_run(&mut self, input: &[f32]) -> Result<Vec<f32>, Error> {
+        let per = N_MELS * FRAMES;
+        let n = input.len() / per;
+        assert_eq!(input.len(), n * per, "features of {N_MELS} x {FRAMES} each");
+        assert!(n <= BATCH, "at most {BATCH} windows");
+        if n == 0 {
+            return Ok(Vec::new());
+        }
         self.ctx.bind_to_thread().map_err(cuda)?;
         let s = self.stream.clone();
-        s.memcpy_htod(&input, &mut self.b.feat.slice_mut(..n * per))
+        s.memcpy_htod(input, &mut self.b.feat.slice_mut(..n * per))
             .map_err(cuda)?;
         for stage in Stage::all() {
             self.stage_on(stage, n)?;

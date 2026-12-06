@@ -119,7 +119,6 @@ impl Whisper {
 
     /// The log10 mel energies of the normalised window `x`'s frames `from..from + LEN` into `out`
     /// (`[N_MELS][LEN]`); their largest.
-    #[inline(always)]
     fn frames<const LEN: usize>(&self, x: &[f32], from: usize, out: &mut [f32]) -> f32 {
         let len = LEN;
         assert_eq!(out.len(), N_MELS * LEN);

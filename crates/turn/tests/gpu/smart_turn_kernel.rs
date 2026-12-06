@@ -754,12 +754,8 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
     let whisper = Whisper::new();
     let per = N_MELS * FRAMES;
     let features = |batch: &[Ask]| {
-        let mut input = vec![0.0f32; batch.len() * per];
-        input
-            .par_chunks_mut(per)
-            .zip(batch.par_iter())
-            .for_each(|(dst, a)| dst.copy_from_slice(&whisper.log_mel(&window(&a.audio))));
-        input
+        let turns: Vec<&[f32]> = batch.iter().map(|a| a.audio.as_slice()).collect();
+        voxasr_turn::smart_turn::features(&whisper, &turns)
     };
     eprintln!(
         "windows,ours ms,onnx runtime cuda ms,features ms,ours run ms,onnx runtime cuda run ms"

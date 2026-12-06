@@ -5,10 +5,9 @@ use std::path::Path;
 
 use ort::session::Session;
 use ort::value::Tensor;
-use rayon::prelude::*;
 use voxasr_engine::scorer::{Ask, Scorer};
 
-use super::{batched, warm_batches, window};
+use super::{batched, features, warm_batches};
 use crate::features::{FRAMES, N_MELS, Whisper};
 use crate::{Device, Error, ort};
 
@@ -44,13 +43,7 @@ impl SmartTurn {
         if turns.is_empty() {
             return Ok(Vec::new());
         }
-        let per = N_MELS * FRAMES;
-        let mut input = vec![0.0f32; turns.len() * per];
-        input
-            .par_chunks_mut(per)
-            .zip(turns.par_iter())
-            .for_each(|(dst, audio)| dst.copy_from_slice(&self.whisper.log_mel(&window(audio))));
-        self.features_run(input)
+        self.features_run(features(&self.whisper, turns))
     }
 
     /// One run over a batch's Whisper features, `[n][N_MELS][FRAMES]`, each window's probability.

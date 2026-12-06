@@ -2,7 +2,9 @@
 //! engine's scorer: each ask's turn audio, zeros in front to 8 s or its last 8 s, through Whisper's
 //! features, a tick's asks in runs of at most [`BATCH`].
 
-use crate::features::SAMPLES;
+use std::borrow::Cow;
+
+use crate::features::{SAMPLES, Whisper, blocks};
 
 #[cfg(feature = "ort")]
 mod onnx;
@@ -27,10 +29,27 @@ pub(crate) fn batched<T, E>(
 
 /// A turn as Smart Turn hears it: its last 8 s, zeros in front when it is shorter.
 pub fn window(audio: &[f32]) -> Vec<f32> {
+    windowed(audio).into_owned()
+}
+
+/// [`window`], borrowed from `audio` when it needs no zeros.
+fn windowed(audio: &[f32]) -> Cow<'_, [f32]> {
     let tail = &audio[audio.len().saturating_sub(SAMPLES)..];
+    if tail.len() == SAMPLES {
+        return Cow::Borrowed(tail);
+    }
     let mut w = vec![0.0f32; SAMPLES - tail.len()];
     w.extend_from_slice(tail);
-    w
+    Cow::Owned(w)
+}
+
+/// Smart Turn's input for `turns`: each one's [`window`]'s Whisper features, `[n][N_MELS][FRAMES]`, across
+/// rayon's pool.
+pub fn features(whisper: &Whisper, turns: &[&[f32]]) -> Vec<f32> {
+    let n = turns.len();
+    whisper.log_mels_of(n, blocks(n, rayon::current_num_threads()), |i| {
+        windowed(turns[i])
+    })
 }
 
 /// The runs warming at `sizes` takes: each size in batches of at most

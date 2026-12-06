@@ -58,13 +58,6 @@ fn ort(device: Device) -> voxasr_turn::Silero {
     voxasr_turn::Silero::open(&model(), device).unwrap()
 }
 
-#[cfg(feature = "ort")]
-fn ort_cuda() -> Device {
-    Device::Cuda {
-        device_id: card() as i32,
-    }
-}
-
 /// `tests/fixtures/vad_reference.json`'s streams' audio, clips and silences.
 fn streams() -> Vec<Vec<f32>> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/vad_reference.json");
@@ -135,6 +128,13 @@ fn calls(streams: &[Vec<Vec<f32>>], base: u64) -> Vec<Vec<Frame>> {
         call += 1;
     }
     out
+}
+
+/// The fixture streams' probabilities on `vad`, their frames handed over as `calls` hands them.
+#[cfg(feature = "ort")]
+pub(super) fn hear_fixture(vad: &mut dyn Vad) -> Vec<Vec<f32>> {
+    let streams: Vec<Vec<Vec<f32>>> = streams().iter().map(|s| frames_of(s)).collect();
+    hear(vad, &calls(&streams, 0), 0, streams.len())
 }
 
 /// Each stream's probabilities over `calls`, by stream id less `base`.
@@ -407,7 +407,12 @@ fn the_whole_model_hears_as_onnx_runtimes_cpu_provider_does() {
     let calls = calls(&streams, 0);
     let n = streams.len();
     let reference = hear(&mut ort(Device::Cpu { threads: 4 }), &calls, 0, n);
-    let theirs = hear(&mut ort(ort_cuda()), &calls, 0, n);
+    let theirs: Vec<Vec<f32>> = super::ort_cuda::run("silero_fixture", Value::Null)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(super::smart_turn_kernel::floats)
+        .collect();
     let mine = hear(&mut ours(n), &calls, 0, n);
     let worst = |got: &[Vec<f32>]| {
         got.iter()
@@ -525,7 +530,7 @@ fn a_forgotten_stream_starts_afresh() {
 
 /// The sizes the server warms the detector at: 1, each power of two below the limit, the limit.
 #[cfg(feature = "ort")]
-fn sizes(limit: usize) -> Vec<usize> {
+pub(super) fn sizes(limit: usize) -> Vec<usize> {
     let mut out: Vec<usize> = std::iter::successors(Some(1usize), |b| b.checked_mul(2))
         .take_while(|&b| b < limit)
         .collect();
@@ -533,32 +538,19 @@ fn sizes(limit: usize) -> Vec<usize> {
     out
 }
 
-/// The time a call takes, ours against ONNX Runtime's CUDA provider, at each size the server warms up to
-/// VOXASR_VAD_LIMIT streams (7168 if unset), at one frame a stream and at three: the median of 20 calls
-/// after 3, each its frames up, the run and its probabilities down. Printed, not asserted: the record is
-/// the run's log.
-#[test]
+/// Each call's median time on `vad`, at each of `sizes` streams, one frame a stream and three: the median of 20
+/// calls after 3, each its frames up, the run and its probabilities down. Each size and frames a stream, the time
+/// in ms.
 #[cfg(feature = "ort")]
-fn the_time_a_call_takes_against_onnx_runtimes_cuda_provider() {
-    let limit: usize = std::env::var("VOXASR_VAD_LIMIT").map_or(7_168, |v| v.parse().unwrap());
-    let sizes = sizes(limit);
-    let pieces = streams();
-    let audio: Vec<f32> = pieces.concat();
+pub(super) fn call_times(vad: &mut dyn Vad, sizes: &[usize]) -> Vec<(usize, usize, f64)> {
+    let audio: Vec<f32> = streams().concat();
     let frame = |j: usize| -> Vec<f32> {
         let at = (j * 521) % (audio.len() - FRAME);
         audio[at..at + FRAME].to_vec()
     };
-    let mut mine = Silero::open(&model(), context(), &kernels()).unwrap();
-    mine.warm(&sizes).unwrap();
-    let mut theirs = ort(ort_cuda());
-    theirs.warm(&sizes).unwrap();
-    eprintln!("streams,frames a stream,ours ms,onnx runtime cuda ms");
-    let median = |mut v: Vec<f64>| {
-        v.sort_by(f64::total_cmp);
-        v[v.len() / 2]
-    };
     let mut base = 0u64;
-    for &b in &sizes {
+    let mut out = Vec::new();
+    for &b in sizes {
         for per in [1, 3] {
             let call: Vec<Frame> = (0..b)
                 .flat_map(|j| (0..per).map(move |r| (j, r)))
@@ -567,24 +559,45 @@ fn the_time_a_call_takes_against_onnx_runtimes_cuda_provider() {
                     audio: frame(j * 3 + r),
                 })
                 .collect();
-            let time = |vad: &mut dyn Vad| {
-                let mut t = Vec::new();
-                for i in 0..23 {
-                    let t0 = Instant::now();
-                    let p = vad.speech(&call);
-                    if i >= 3 {
-                        t.push(t0.elapsed().as_secs_f64() * 1e3);
-                    }
-                    assert_eq!(p.len(), call.len());
+            let mut t = Vec::new();
+            for i in 0..23 {
+                let t0 = Instant::now();
+                let p = vad.speech(&call);
+                if i >= 3 {
+                    t.push(t0.elapsed().as_secs_f64() * 1e3);
                 }
-                median(t)
-            };
-            let (a, z) = (time(&mut mine), time(&mut theirs));
-            eprintln!("{b},{per},{a:.3},{z:.3}");
+                assert_eq!(p.len(), call.len());
+            }
+            t.sort_by(f64::total_cmp);
+            out.push((b, per, t[t.len() / 2]));
             let ended: Vec<u64> = (base..base + b as u64).collect();
-            mine.forget(&ended);
-            theirs.forget(&ended);
+            vad.forget(&ended);
             base += b as u64;
         }
+    }
+    out
+}
+
+/// The time a call takes, ours against ONNX Runtime's CUDA provider (in `ort_cuda`'s child), at each size the
+/// server warms up to VOXASR_VAD_LIMIT streams (7168 if unset), at one frame a stream and at three
+/// (`call_times`). Printed, not asserted: the record is the run's log.
+#[test]
+#[cfg(feature = "ort")]
+fn the_time_a_call_takes_against_onnx_runtimes_cuda_provider() {
+    let limit: usize = std::env::var("VOXASR_VAD_LIMIT").map_or(7_168, |v| v.parse().unwrap());
+    let sizes = sizes(limit);
+    let theirs = super::ort_cuda::run("silero_times", serde_json::json!({ "limit": limit }));
+    let mut mine = Silero::open(&model(), context(), &kernels()).unwrap();
+    mine.warm(&sizes).unwrap();
+    let ours = call_times(&mut mine, &sizes);
+    let theirs = theirs.as_array().unwrap();
+    assert_eq!(theirs.len(), ours.len(), "the child's rows");
+    eprintln!("streams,frames a stream,ours ms,onnx runtime cuda ms");
+    for ((b, per, a), z) in ours.into_iter().zip(theirs) {
+        assert_eq!(
+            (z[0].as_u64(), z[1].as_u64()),
+            (Some(b as u64), Some(per as u64))
+        );
+        eprintln!("{b},{per},{a:.3},{:.3}", z[2].as_f64().unwrap());
     }
 }

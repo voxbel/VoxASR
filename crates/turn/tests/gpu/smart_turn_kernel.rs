@@ -11,6 +11,8 @@ use std::time::Instant;
 
 use cudarc::driver::CudaContext;
 use rayon::prelude::*;
+#[cfg(feature = "ort")]
+use serde_json::Value;
 use voxasr_engine::scorer::{Ask, Scorer};
 #[cfg(feature = "ort")]
 use voxasr_turn::Device;
@@ -598,10 +600,7 @@ fn each_stage_lands_within_fp32_rounding_of_float64() {
 fn the_whole_model_scores_as_onnx_runtimes_cpu_provider_does() {
     let asked: Vec<Ask> = windows().into_iter().map(ask).collect();
     let want = ort(Device::Cpu { threads: 8 }).score(&asked);
-    let theirs = ort(Device::Cuda {
-        device_id: card() as i32,
-    })
-    .score(&asked);
+    let theirs = floats(&super::ort_cuda::run("smart_windows", Value::Null)["batch"]);
     let mine = ours().score(&asked);
     let worst = |got: &[f32]| {
         got.iter()
@@ -692,13 +691,13 @@ fn a_call_past_the_batch_scores_each_ask_in_its_place() {
 
 /// The card's free memory, in bytes.
 #[cfg(feature = "ort")]
-fn free() -> usize {
+pub(super) fn free() -> usize {
     cudarc::driver::result::mem_get_info().unwrap().0
 }
 
 /// The sizes the server warms the scorer at: 1, each power of two below the batch, the batch.
 #[cfg(feature = "ort")]
-fn sizes() -> Vec<usize> {
+pub(super) fn sizes() -> Vec<usize> {
     let mut out: Vec<usize> = std::iter::successors(Some(1usize), |b| b.checked_mul(2))
         .take_while(|&b| b < BATCH)
         .collect();
@@ -706,14 +705,48 @@ fn sizes() -> Vec<usize> {
     out
 }
 
-/// The time a batch takes, ours against ONNX Runtime's CUDA provider, at each size the server warms,
-/// and the device memory each holds after warming: the median of 10 calls after 2. Each call timed
-/// whole (its features made on the CPU, copied up, run and its probabilities down), and in two parts:
-/// the features alone, the same code on both sides, and the model's run on ready features. Printed,
-/// not asserted: the record is the run's log.
+/// A JSON array of numbers as f32s.
+#[cfg(feature = "ort")]
+pub(super) fn floats(v: &Value) -> Vec<f32> {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_f64().unwrap() as f32)
+        .collect()
+}
+
+/// The median of 10 timed calls of `f` after 2, in ms.
+#[cfg(feature = "ort")]
+pub(super) fn median_ms(f: &mut dyn FnMut()) -> f64 {
+    let mut t = Vec::new();
+    for i in 0..12 {
+        let t0 = Instant::now();
+        f();
+        if i >= 2 {
+            t.push(t0.elapsed().as_secs_f64() * 1e3);
+        }
+    }
+    t.sort_by(f64::total_cmp);
+    t[t.len() / 2]
+}
+
+/// A batch's features, made on the CPU, the same code on both sides.
+#[cfg(feature = "ort")]
+pub(super) fn features(batch: &[Ask]) -> Vec<f32> {
+    let whisper = Whisper::new();
+    let turns: Vec<&[f32]> = batch.iter().map(|a| a.audio.as_slice()).collect();
+    voxasr_turn::smart_turn::features(&whisper, &turns)
+}
+
+/// The time a batch takes, ours against ONNX Runtime's CUDA provider (in `ort_cuda`'s child), at each size the
+/// server warms, and the device memory each holds after warming: the median of 10 calls after 2. Each call timed
+/// whole (its features made on the CPU, copied up, run and its probabilities down), and in two parts: the features
+/// alone, the same code on both sides, and the model's run on ready features. Printed, not asserted: the record is
+/// the run's log.
 #[test]
 #[cfg(feature = "ort")]
 fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
+    let theirs = super::ort_cuda::run("smart_times", Value::Null);
     let all: Vec<Ask> = windows().into_iter().map(ask).collect();
     let sizes = sizes();
     let ctx = context();
@@ -723,98 +756,92 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
     mine.warm(&sizes).unwrap();
     ctx.bind_to_thread().unwrap();
     let ours_held = before - free();
-    let before = free();
-    let mut theirs = ort(Device::Cuda {
-        device_id: card() as i32,
-    });
-    theirs.warm(&sizes).unwrap();
-    ctx.bind_to_thread().unwrap();
-    let theirs_held = before - free();
     eprintln!(
         "device memory after warming: ours {:.1} MiB ({:.1} MiB by count), onnx runtime cuda {:.1} MiB",
         ours_held as f64 / 1048576.0,
         mine.device_bytes() as f64 / 1048576.0,
-        theirs_held as f64 / 1048576.0
+        theirs["held"].as_f64().unwrap() / 1048576.0
     );
-    let median = |mut v: Vec<f64>| {
-        v.sort_by(f64::total_cmp);
-        v[v.len() / 2]
-    };
-    let times = |f: &mut dyn FnMut()| {
-        let mut t = Vec::new();
-        for i in 0..12 {
-            let t0 = Instant::now();
-            f();
-            if i >= 2 {
-                t.push(t0.elapsed().as_secs_f64() * 1e3);
-            }
-        }
-        median(t)
-    };
-    let whisper = Whisper::new();
     let per = N_MELS * FRAMES;
-    let features = |batch: &[Ask]| {
-        let turns: Vec<&[f32]> = batch.iter().map(|a| a.audio.as_slice()).collect();
-        voxasr_turn::smart_turn::features(&whisper, &turns)
-    };
     eprintln!(
         "windows,ours ms,onnx runtime cuda ms,features ms,ours run ms,onnx runtime cuda run ms"
     );
-    for &b in &sizes {
+    let rows = theirs["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), sizes.len(), "the child's rows");
+    for (&b, row) in sizes.iter().zip(rows) {
+        assert_eq!(row[0].as_u64(), Some(b as u64));
+        let (z, zr) = (row[1].as_f64().unwrap(), row[2].as_f64().unwrap());
         let batch: Vec<Ask> = (0..b).map(|j| all[j % all.len()].clone()).collect();
-        let a = times(&mut || assert_eq!(mine.score(&batch).len(), b));
-        let z = times(&mut || assert_eq!(theirs.score(&batch).len(), b));
-        let f = times(&mut || assert_eq!(features(&batch).len(), b * per));
+        let a = median_ms(&mut || assert_eq!(mine.score(&batch).len(), b));
+        let f = median_ms(&mut || assert_eq!(features(&batch).len(), b * per));
         let input = features(&batch);
-        let ar = times(&mut || assert_eq!(mine.features_run(&input).unwrap().len(), b));
-        let mut copies: Vec<Vec<f32>> = (0..12).map(|_| input.clone()).collect();
-        let zr = times(&mut || {
-            let x = copies.pop().unwrap();
-            assert_eq!(theirs.features_run(x).unwrap().len(), b)
-        });
+        let ar = median_ms(&mut || assert_eq!(mine.features_run(&input).unwrap().len(), b));
         eprintln!("{b},{a:.2},{z:.2},{f:.2},{ar:.2},{zr:.2}");
     }
 }
 
-/// eot-bench's English rows as `tools/eot/fetch.py --out` leaves them, in the directory VOXASR_EOT_BENCH
-/// names: each row's audio scored at every 320 ms step, the window ending there, by ours and by ONNX
-/// Runtime's CUDA provider. The worst difference and the windows on the other side of 0.5, 0.7 or 0.9
-/// are printed; each such window lies within 1e-4 of that threshold.
-#[test]
+/// eot-bench's English rows as `tools/eot/fetch.py --out` leaves them, in the directory VOXASR_EOT_BENCH names:
+/// the directory and each row's id.
 #[cfg(feature = "ort")]
-#[ignore = "needs eot-bench's rows in VOXASR_EOT_BENCH"]
-fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
-    const STEP: usize = 16_000 * 320 / 1000;
-    const THRESHOLDS: [f32; 3] = [0.5, 0.7, 0.9];
+pub(super) fn eot_rows() -> (PathBuf, Vec<String>) {
     let dir = PathBuf::from(std::env::var("VOXASR_EOT_BENCH").expect("VOXASR_EOT_BENCH"));
-    let rows = std::fs::read_to_string(dir.join("rows.jsonl")).unwrap();
-    let ids: Vec<String> = rows
+    let ids = std::fs::read_to_string(dir.join("rows.jsonl"))
+        .unwrap()
         .lines()
         .map(|l| {
-            serde_json::from_str::<serde_json::Value>(l).unwrap()["id"]
+            serde_json::from_str::<Value>(l).unwrap()["id"]
                 .as_str()
                 .unwrap()
                 .to_owned()
         })
         .collect();
+    (dir, ids)
+}
+
+/// Row `id`'s windows ending at every 320 ms step, in batches of up to BATCH, each window with its end in samples.
+/// A batch's windows are made when the batch is taken, so only one batch is held.
+#[cfg(feature = "ort")]
+pub(super) fn eot_batches(
+    dir: &std::path::Path,
+    id: &str,
+) -> impl Iterator<Item = Vec<(usize, Ask)>> {
+    const STEP: usize = 16_000 * 320 / 1000;
+    let pcm = std::fs::read(dir.join("audio").join(format!("{id}.s16"))).unwrap();
+    let audio: Vec<f32> = pcm
+        .chunks_exact(2)
+        .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+        .collect();
+    let ends: Vec<usize> = (1..=audio.len() / STEP).map(|k| k * STEP).collect();
+    (0..ends.len()).step_by(BATCH).map(move |at| {
+        ends[at..(at + BATCH).min(ends.len())]
+            .iter()
+            .map(|&e| (e, ask(window(&audio[..e]))))
+            .collect()
+    })
+}
+
+/// eot-bench's rows (`eot_rows`): each row's audio scored at every 320 ms step, the window ending there, by ours
+/// and by ONNX Runtime's CUDA provider (in `ort_cuda`'s child). The worst difference and the windows on the other
+/// side of 0.5, 0.7 or 0.9 are printed; each such window lies within 1e-4 of that threshold.
+#[test]
+#[cfg(feature = "ort")]
+#[ignore = "needs eot-bench's rows in VOXASR_EOT_BENCH"]
+fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
+    const THRESHOLDS: [f32; 3] = [0.5, 0.7, 0.9];
+    let (dir, ids) = eot_rows();
     assert!(!ids.is_empty(), "no rows in {}", dir.display());
+    let theirs = super::ort_cuda::run("eot_scores", Value::Null);
+    let theirs: Vec<Vec<f32>> = theirs.as_array().unwrap().iter().map(floats).collect();
+    assert_eq!(theirs.len(), ids.len(), "the child's rows");
     let mut mine = ours();
-    let mut theirs = ort(Device::Cuda {
-        device_id: card() as i32,
-    });
     let (mut windows, mut worst) = (0usize, (0.0f32, String::new()));
     let mut crossed = Vec::new();
-    for id in &ids {
-        let pcm = std::fs::read(dir.join("audio").join(format!("{id}.s16"))).unwrap();
-        let audio: Vec<f32> = pcm
-            .chunks_exact(2)
-            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
-            .collect();
-        let ends: Vec<usize> = (1..=audio.len() / STEP).map(|k| k * STEP).collect();
-        for part in ends.chunks(BATCH) {
-            let asked: Vec<Ask> = part.iter().map(|&e| ask(window(&audio[..e]))).collect();
-            let (a, z) = (mine.score(&asked), theirs.score(&asked));
-            for ((&e, &a), &z) in part.iter().zip(&a).zip(&z) {
+    for (id, theirs) in ids.iter().zip(&theirs) {
+        let mut theirs = theirs.iter();
+        for batch in eot_batches(&dir, id) {
+            let asked: Vec<Ask> = batch.iter().map(|(_, a)| a.clone()).collect();
+            for ((&(e, _), a), z) in batch.iter().zip(mine.score(&asked)).zip(theirs.by_ref()) {
+                let z = *z;
                 let at = format!("{id} at {} ms", e * 1000 / 16_000);
                 if (a - z).abs() > worst.0 {
                     worst = ((a - z).abs(), at.clone());
@@ -825,8 +852,12 @@ fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
                     }
                 }
             }
-            windows += part.len();
+            windows += batch.len();
         }
+        assert!(
+            theirs.next().is_none(),
+            "{id}: the child scored more windows"
+        );
     }
     eprintln!(
         "{} rows, {windows} windows: worst difference {:e} ({})",

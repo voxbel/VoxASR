@@ -739,7 +739,8 @@ impl CudaBackend {
         }
         let layers_n = model.encoder.cache_last_channel[0];
         served(card(options.device)?, precision)?;
-        let ctx = CudaContext::new(options.device).map_err(|e| Error::Start(e.to_string()))?;
+        let ctx =
+            crate::context::blocking(options.device).map_err(|e| Error::Start(e.to_string()))?;
         // SAFETY: every buffer the backend makes is used on its one stream,
         // so cudarc's cross-stream events have nothing to order, and they
         // would break the graphs' capture.

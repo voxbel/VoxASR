@@ -2452,7 +2452,7 @@ fn turn_place(chosen: &Chosen) -> TurnPlace {
 
 /// The backend's card's CUDA context, for the turn models' kernels.
 fn turn_context(device: usize) -> Result<std::sync::Arc<cudarc::driver::CudaContext>, Error> {
-    cudarc::driver::CudaContext::new(device)
+    voxasr_backend_cuda::context::blocking(device)
         .map_err(|e| Error::Options(format!("the turn models on CUDA device {device}: {e}")))
 }
 

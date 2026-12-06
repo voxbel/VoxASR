@@ -176,13 +176,41 @@ fn every_shape() -> Vec<(String, Shape)> {
 /// The card and one stream, which a graph can capture: every test works on
 /// it alone, in order.
 fn device() -> (Arc<CudaContext>, Arc<CudaStream>) {
-    let ctx = CudaContext::new(0).expect("a CUDA device");
+    let ctx = voxasr_backend_cuda::context::blocking(0).expect("a CUDA device");
     // SAFETY: each test uses its buffers on this one stream only, so cudarc's
     // cross-stream events have nothing to order, and none may be recorded
     // into a capture.
     unsafe { ctx.disable_event_tracking() };
     let stream = ctx.new_stream().unwrap();
     (ctx, stream)
+}
+
+/// A context `context::blocking` makes waits on the card by blocking, and making another sets the flag again on the
+/// active primary context without an error, every context of it still blocking.
+#[test]
+fn a_context_from_the_maker_blocks_its_waits_and_a_second_keeps_them_blocking() {
+    use cudarc::driver::sys::{CUctx_flags, cuCtxGetFlags};
+    let sched = |ctx: &CudaContext| {
+        ctx.bind_to_thread().unwrap();
+        let mut f = 0;
+        // SAFETY: cuCtxGetFlags writes the flags of the context bound to this thread to a live c_uint.
+        unsafe { cuCtxGetFlags(&mut f) }.result().unwrap();
+        f & CUctx_flags::CU_CTX_SCHED_MASK as u32
+    };
+    let blocking = CUctx_flags::CU_CTX_SCHED_BLOCKING_SYNC as u32;
+    let first = voxasr_backend_cuda::context::blocking(0).unwrap();
+    assert_eq!(sched(&first), blocking, "the first context");
+    let second = voxasr_backend_cuda::context::blocking(0).unwrap();
+    assert_eq!(
+        sched(&second),
+        blocking,
+        "a second context while the first is active"
+    );
+    assert_eq!(
+        sched(&first),
+        blocking,
+        "the first context after the second was made"
+    );
 }
 
 /// The card start-up reads from the driver, before any context is made, is

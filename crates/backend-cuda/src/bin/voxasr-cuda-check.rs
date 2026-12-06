@@ -12,7 +12,6 @@
 
 use std::path::PathBuf;
 
-use cudarc::driver::CudaContext;
 use voxasr_backend_cuda::{Args, ParamsFrom, Res, encoder, greedy, layer, pre};
 
 fn args() -> Res<Args> {
@@ -69,7 +68,7 @@ fn args() -> Res<Args> {
 fn main() -> Res<()> {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     if argv.first().is_some_and(|c| c.starts_with("isolator")) {
-        let ctx = CudaContext::new(0)?;
+        let ctx = voxasr_backend_cuda::context::blocking(0)?;
         // SAFETY: as below, one stream.
         #[allow(unsafe_code)]
         unsafe {
@@ -78,7 +77,7 @@ fn main() -> Res<()> {
         return voxasr_backend_cuda::isolator::check::main(&ctx, &argv[0], &argv[1..]);
     }
     let a = args()?;
-    let ctx = CudaContext::new(0)?;
+    let ctx = voxasr_backend_cuda::context::blocking(0)?;
     // SAFETY: every command runs on one stream, so cudarc's cross-stream
     // events order nothing; they would also break a CUDA graph's capture.
     #[allow(unsafe_code)]

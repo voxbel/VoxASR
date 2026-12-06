@@ -12,6 +12,7 @@
 
 pub mod backend;
 pub mod blob;
+pub mod context;
 pub mod encoder;
 pub mod greedy;
 pub mod held;

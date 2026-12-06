@@ -291,7 +291,7 @@ fn the_turn_models_keep_their_kernels_in_the_cache_they_are_given() {
             cache: cache.clone(),
             ..kernels()
         };
-        let ctx = cudarc::driver::CudaContext::new(card).unwrap();
+        let ctx = voxasr_backend_cuda::context::blocking(card).unwrap();
         if model == "smart-turn" {
             let path = std::env::var("VOXASR_SMART_TURN").expect("VOXASR_SMART_TURN");
             let mut st = voxasr_turn::cuda::SmartTurn::open(Path::new(&path), ctx, &k).unwrap();

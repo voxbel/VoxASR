@@ -44,7 +44,7 @@ fn card() -> usize {
 }
 
 fn context() -> Arc<CudaContext> {
-    CudaContext::new(card()).unwrap()
+    voxasr_backend_cuda::context::blocking(card()).unwrap()
 }
 
 fn ours() -> SmartTurn {

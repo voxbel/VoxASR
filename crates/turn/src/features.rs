@@ -82,10 +82,9 @@ impl Whisper {
         let per = N_MELS * FRAMES;
         let mut out = vec![0.0f32; n * per];
         if blocks == 1 {
-            out.par_chunks_mut(per).enumerate().for_each(|(i, dst)| {
-                let peak = self.frames::<FRAMES>(&normalised(i), 0, dst);
-                floored(dst, peak);
-            });
+            out.par_chunks_mut(per)
+                .enumerate()
+                .for_each(|(i, dst)| dst.copy_from_slice(&self.log_mel(&window(i))));
             return out;
         }
         let len = FRAMES / blocks;

@@ -766,7 +766,9 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
     eprintln!(
         "windows,ours ms,onnx runtime cuda ms,features ms,ours run ms,onnx runtime cuda run ms"
     );
-    for (&b, row) in sizes.iter().zip(theirs["rows"].as_array().unwrap()) {
+    let rows = theirs["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), sizes.len(), "the child's rows");
+    for (&b, row) in sizes.iter().zip(rows) {
         assert_eq!(row[0].as_u64(), Some(b as u64));
         let (z, zr) = (row[1].as_f64().unwrap(), row[2].as_f64().unwrap());
         let batch: Vec<Ask> = (0..b).map(|j| all[j % all.len()].clone()).collect();
@@ -778,41 +780,44 @@ fn the_time_and_memory_a_batch_takes_against_onnx_runtimes_cuda_provider() {
     }
 }
 
-/// A batch of eot-bench windows, each with its end in samples.
-#[cfg(feature = "ort")]
-pub(super) type EotBatch = Vec<(usize, Ask)>;
-
 /// eot-bench's English rows as `tools/eot/fetch.py --out` leaves them, in the directory VOXASR_EOT_BENCH names:
-/// each row's id, and its windows ending at every 320 ms step in batches of up to BATCH, each with its end in
-/// samples.
+/// the directory and each row's id.
 #[cfg(feature = "ort")]
-pub(super) fn eot_rows() -> Vec<(String, Vec<EotBatch>)> {
-    const STEP: usize = 16_000 * 320 / 1000;
+pub(super) fn eot_rows() -> (PathBuf, Vec<String>) {
     let dir = PathBuf::from(std::env::var("VOXASR_EOT_BENCH").expect("VOXASR_EOT_BENCH"));
-    let rows = std::fs::read_to_string(dir.join("rows.jsonl")).unwrap();
-    rows.lines()
+    let ids = std::fs::read_to_string(dir.join("rows.jsonl"))
+        .unwrap()
+        .lines()
         .map(|l| {
-            let id = serde_json::from_str::<Value>(l).unwrap()["id"]
+            serde_json::from_str::<Value>(l).unwrap()["id"]
                 .as_str()
                 .unwrap()
-                .to_owned();
-            let pcm = std::fs::read(dir.join("audio").join(format!("{id}.s16"))).unwrap();
-            let audio: Vec<f32> = pcm
-                .chunks_exact(2)
-                .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
-                .collect();
-            let ends: Vec<usize> = (1..=audio.len() / STEP).map(|k| k * STEP).collect();
-            let batches = ends
-                .chunks(BATCH)
-                .map(|part| {
-                    part.iter()
-                        .map(|&e| (e, ask(window(&audio[..e]))))
-                        .collect()
-                })
-                .collect();
-            (id, batches)
+                .to_owned()
         })
-        .collect()
+        .collect();
+    (dir, ids)
+}
+
+/// Row `id`'s windows ending at every 320 ms step, in batches of up to BATCH, each window with its end in samples.
+/// A batch's windows are made when the batch is taken, so only one batch is held.
+#[cfg(feature = "ort")]
+pub(super) fn eot_batches(
+    dir: &std::path::Path,
+    id: &str,
+) -> impl Iterator<Item = Vec<(usize, Ask)>> {
+    const STEP: usize = 16_000 * 320 / 1000;
+    let pcm = std::fs::read(dir.join("audio").join(format!("{id}.s16"))).unwrap();
+    let audio: Vec<f32> = pcm
+        .chunks_exact(2)
+        .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+        .collect();
+    let ends: Vec<usize> = (1..=audio.len() / STEP).map(|k| k * STEP).collect();
+    (0..ends.len()).step_by(BATCH).map(move |at| {
+        ends[at..(at + BATCH).min(ends.len())]
+            .iter()
+            .map(|&e| (e, ask(window(&audio[..e]))))
+            .collect()
+    })
 }
 
 /// eot-bench's rows (`eot_rows`): each row's audio scored at every 320 ms step, the window ending there, by ours
@@ -823,17 +828,17 @@ pub(super) fn eot_rows() -> Vec<(String, Vec<EotBatch>)> {
 #[ignore = "needs eot-bench's rows in VOXASR_EOT_BENCH"]
 fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
     const THRESHOLDS: [f32; 3] = [0.5, 0.7, 0.9];
-    let rows = eot_rows();
-    assert!(!rows.is_empty(), "no rows in VOXASR_EOT_BENCH");
+    let (dir, ids) = eot_rows();
+    assert!(!ids.is_empty(), "no rows in {}", dir.display());
     let theirs = super::ort_cuda::run("eot_scores", Value::Null);
     let theirs: Vec<Vec<f32>> = theirs.as_array().unwrap().iter().map(floats).collect();
-    assert_eq!(theirs.len(), rows.len(), "the child's rows");
+    assert_eq!(theirs.len(), ids.len(), "the child's rows");
     let mut mine = ours();
     let (mut windows, mut worst) = (0usize, (0.0f32, String::new()));
     let mut crossed = Vec::new();
-    for ((id, batches), theirs) in rows.iter().zip(&theirs) {
+    for (id, theirs) in ids.iter().zip(&theirs) {
         let mut theirs = theirs.iter();
-        for batch in batches {
+        for batch in eot_batches(&dir, id) {
             let asked: Vec<Ask> = batch.iter().map(|(_, a)| a.clone()).collect();
             for ((&(e, _), a), z) in batch.iter().zip(mine.score(&asked)).zip(theirs.by_ref()) {
                 let z = *z;
@@ -856,7 +861,7 @@ fn eot_benchs_windows_either_side_of_a_threshold_lie_within_1e_4_of_it() {
     }
     eprintln!(
         "{} rows, {windows} windows: worst difference {:e} ({})",
-        rows.len(),
+        ids.len(),
         worst.0,
         worst.1
     );

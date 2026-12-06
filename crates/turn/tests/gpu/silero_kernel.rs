@@ -59,7 +59,7 @@ fn ort(device: Device) -> voxasr_turn::Silero {
 }
 
 /// `tests/fixtures/vad_reference.json`'s streams' audio, clips and silences.
-pub(super) fn streams() -> Vec<Vec<f32>> {
+fn streams() -> Vec<Vec<f32>> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/vad_reference.json");
     let r: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     r["streams"]
@@ -100,14 +100,14 @@ fn clip(name: &str, from: usize, to: usize) -> Vec<f32> {
         .collect()
 }
 
-pub(super) fn frames_of(audio: &[f32]) -> Vec<Vec<f32>> {
+fn frames_of(audio: &[f32]) -> Vec<Vec<f32>> {
     audio.chunks_exact(FRAME).map(<[f32]>::to_vec).collect()
 }
 
 /// The streams' frames handed over as ticks hand them: each call one to three frames of each stream, by
 /// call and stream, until every stream is done. A call's frames go round by round, each stream's r-th
 /// before any stream's (r + 1)-th, so streams interleave and each stream's frames keep their order.
-pub(super) fn calls(streams: &[Vec<Vec<f32>>], base: u64) -> Vec<Vec<Frame>> {
+fn calls(streams: &[Vec<Vec<f32>>], base: u64) -> Vec<Vec<Frame>> {
     let mut next = vec![0usize; streams.len()];
     let mut out = Vec::new();
     let mut call = 0;
@@ -138,7 +138,7 @@ pub(super) fn hear_fixture(vad: &mut dyn Vad) -> Vec<Vec<f32>> {
 }
 
 /// Each stream's probabilities over `calls`, by stream id less `base`.
-pub(super) fn hear(vad: &mut dyn Vad, calls: &[Vec<Frame>], base: u64, n: usize) -> Vec<Vec<f32>> {
+fn hear(vad: &mut dyn Vad, calls: &[Vec<Frame>], base: u64, n: usize) -> Vec<Vec<f32>> {
     let mut got = vec![Vec::new(); n];
     for frames in calls {
         for (f, p) in frames.iter().zip(vad.speech(frames)) {
@@ -590,8 +590,10 @@ fn the_time_a_call_takes_against_onnx_runtimes_cuda_provider() {
     let mut mine = Silero::open(&model(), context(), &kernels()).unwrap();
     mine.warm(&sizes).unwrap();
     let ours = call_times(&mut mine, &sizes);
+    let theirs = theirs.as_array().unwrap();
+    assert_eq!(theirs.len(), ours.len(), "the child's rows");
     eprintln!("streams,frames a stream,ours ms,onnx runtime cuda ms");
-    for ((b, per, a), z) in ours.into_iter().zip(theirs.as_array().unwrap()) {
+    for ((b, per, a), z) in ours.into_iter().zip(theirs) {
         assert_eq!(
             (z[0].as_u64(), z[1].as_u64()),
             (Some(b as u64), Some(per as u64))

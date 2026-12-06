@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Value, json};
 use voxasr_engine::scorer::{Ask, Scorer};
@@ -28,8 +29,12 @@ fn device() -> Device {
 
 /// `job`'s result, with `args`, from a child process of this test binary running `child`.
 pub fn run(job: &str, args: Value) -> Value {
-    let out =
-        std::env::temp_dir().join(format!("voxasr-ort-cuda-{}-{job}.json", std::process::id()));
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, Ordering::Relaxed);
+    let out = std::env::temp_dir().join(format!(
+        "voxasr-ort-cuda-{}-{call}-{job}.json",
+        std::process::id()
+    ));
     let _ = std::fs::remove_file(&out);
     let status = Command::new(std::env::current_exe().unwrap())
         .args([
@@ -142,16 +147,17 @@ fn smart_times() -> Value {
     json!({"held": held, "rows": rows})
 }
 
-/// eot-bench's rows (smart_turn_kernel's eot-bench test), each row's windows' scores in its order.
+/// eot-bench's rows (smart_turn_kernel's eot-bench test), each row's windows' scores in its order, a batch at a
+/// time.
 fn eot_scores() -> Value {
     let mut theirs = smart();
-    let rows: Vec<Vec<f32>> = super::smart_turn_kernel::eot_rows()
-        .into_iter()
-        .map(|(_, batches)| {
-            batches
-                .iter()
+    let (dir, ids) = super::smart_turn_kernel::eot_rows();
+    let rows: Vec<Vec<f32>> = ids
+        .iter()
+        .map(|id| {
+            super::smart_turn_kernel::eot_batches(&dir, id)
                 .flat_map(|batch| {
-                    let asked: Vec<Ask> = batch.iter().map(|(_, a)| a.clone()).collect();
+                    let asked: Vec<Ask> = batch.into_iter().map(|(_, a)| a).collect();
                     theirs.score(&asked)
                 })
                 .collect()

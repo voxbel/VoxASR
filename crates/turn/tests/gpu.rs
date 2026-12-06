@@ -32,6 +32,9 @@ fn kernels() -> voxasr_turn::cuda::Kernels {
     }
 }
 
+#[cfg(feature = "ort")]
+#[path = "gpu/ort_cuda.rs"]
+mod ort_cuda;
 #[path = "gpu/silero_kernel.rs"]
 mod silero_kernel;
 #[path = "gpu/smart_turn_kernel.rs"]
@@ -157,16 +160,16 @@ fn the_cuda_provider_scores_as_the_cpu_one() {
     init();
     let model = std::env::var("VOXASR_SMART_TURN")
         .expect("VOXASR_SMART_TURN names smart-turn-v3.2-gpu.onnx");
-    let device_id = std::env::var("VOXASR_CUDA_DEVICE").map_or(0, |d| d.parse().unwrap());
     let turns = windows();
     let asked: Vec<Ask> = turns.iter().cloned().map(ask).collect();
     let mut cpu = SmartTurn::open(Path::new(&model), Device::Cpu { threads: 8 }).unwrap();
-    let mut gpu = SmartTurn::open(Path::new(&model), Device::Cuda { device_id }).unwrap();
     let want = cpu.score(&asked);
-    let batch = gpu.score(&asked);
+    let gpu = ort_cuda::run("smart_windows", Value::Null);
+    let batch = smart_turn_kernel::floats(&gpu["batch"]);
+    let alone = smart_turn_kernel::floats(&gpu["alone"]);
+    assert_eq!((batch.len(), alone.len()), (turns.len(), turns.len()));
     let mut worst = 0.0f32;
-    for (i, t) in turns.iter().enumerate() {
-        let alone = gpu.score(&[ask(t.clone())])[0];
+    for (i, &alone) in alone.iter().enumerate() {
         let d = (batch[i] - want[i]).abs();
         worst = worst.max(d);
         assert!(
@@ -198,14 +201,51 @@ fn the_cuda_provider_scores_as_the_cpu_one() {
 #[cfg(feature = "ort")]
 #[test]
 fn the_released_detector_hears_as_the_offline_harness_does() {
-    use voxasr_engine::voice::{FRAME, Frame, Vad};
     init();
     let model =
         std::env::var("VOXASR_SILERO_VAD").expect("VOXASR_SILERO_VAD names silero_vad.onnx");
+    let streams = reference_streams();
+    let cpu = Device::Cpu { threads: 4 };
+    let mut heard = vec![(
+        format!("{cpu:?}"),
+        hear_reference(&mut Silero::open(Path::new(&model), cpu).unwrap(), &streams),
+    )];
+    let cuda = ort_cuda::run("silero_reference", Value::Null);
+    heard.push((
+        "the CUDA provider".to_owned(),
+        (
+            cuda["got"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(smart_turn_kernel::floats)
+                .collect(),
+            cuda["calls"].as_u64().unwrap() as usize,
+        ),
+    ));
+    for (device, (got, calls)) in &heard {
+        let mut worst = 0.0f32;
+        for (k, ((_, want), got)) in streams.iter().zip(got).enumerate() {
+            assert_eq!(got.len(), want.len(), "{device} stream {k}");
+            for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                worst = worst.max((g - w).abs());
+                assert!(
+                    (g - w).abs() < 1e-4,
+                    "{device} stream {k} frame {i}: {g} against {w}"
+                );
+            }
+        }
+        eprintln!("{device}: worst difference {worst:e} over {calls} calls");
+    }
+}
+
+/// The offline harness's streams (`tests/fixtures/vad_reference.json`): each one's audio and probabilities.
+#[cfg(feature = "ort")]
+fn reference_streams() -> Vec<(Vec<f32>, Vec<f32>)> {
     let r: Value =
         serde_json::from_str(&std::fs::read_to_string(fixture("vad_reference.json")).unwrap())
             .unwrap();
-    let streams: Vec<(Vec<f32>, Vec<f32>)> = r["streams"]
+    r["streams"]
         .as_array()
         .unwrap()
         .iter()
@@ -231,48 +271,40 @@ fn the_released_detector_hears_as_the_offline_harness_does() {
                 .collect();
             (audio, probs)
         })
-        .collect();
-    let card: i32 = std::env::var("VOXASR_CUDA_DEVICE").map_or(0, |d| d.parse().unwrap());
-    for device in [Device::Cpu { threads: 4 }, Device::Cuda { device_id: card }] {
-        let mut vad = Silero::open(Path::new(&model), device).unwrap();
-        let mut next = vec![0usize; streams.len()];
-        let mut got: Vec<Vec<f32>> = vec![Vec::new(); streams.len()];
-        let mut call = 0;
-        while streams
-            .iter()
-            .zip(&next)
-            .any(|((a, _), &n)| n < a.len() / FRAME)
-        {
-            let mut frames = Vec::new();
-            for (k, (a, _)) in streams.iter().enumerate() {
-                for _ in 0..1 + (call + k) % 3 {
-                    if next[k] < a.len() / FRAME {
-                        frames.push(Frame {
-                            stream: k as u64,
-                            audio: a[next[k] * FRAME..(next[k] + 1) * FRAME].to_vec(),
-                        });
-                        next[k] += 1;
-                    }
+        .collect()
+}
+
+/// `streams` heard on `vad`, their frames interleaved in calls of one to three frames a stream as ticks hand them
+/// over: each stream's probabilities, and the count of calls.
+#[cfg(feature = "ort")]
+fn hear_reference(vad: &mut Silero, streams: &[(Vec<f32>, Vec<f32>)]) -> (Vec<Vec<f32>>, usize) {
+    use voxasr_engine::voice::{FRAME, Frame, Vad};
+    let mut next = vec![0usize; streams.len()];
+    let mut got: Vec<Vec<f32>> = vec![Vec::new(); streams.len()];
+    let mut call = 0;
+    while streams
+        .iter()
+        .zip(&next)
+        .any(|((a, _), &n)| n < a.len() / FRAME)
+    {
+        let mut frames = Vec::new();
+        for (k, (a, _)) in streams.iter().enumerate() {
+            for _ in 0..1 + (call + k) % 3 {
+                if next[k] < a.len() / FRAME {
+                    frames.push(Frame {
+                        stream: k as u64,
+                        audio: a[next[k] * FRAME..(next[k] + 1) * FRAME].to_vec(),
+                    });
+                    next[k] += 1;
                 }
             }
-            for (f, p) in frames.iter().zip(vad.speech(&frames)) {
-                got[f.stream as usize].push(p);
-            }
-            call += 1;
         }
-        let mut worst = 0.0f32;
-        for (k, ((_, want), got)) in streams.iter().zip(&got).enumerate() {
-            assert_eq!(got.len(), want.len(), "{device:?} stream {k}");
-            for (i, (g, w)) in got.iter().zip(want).enumerate() {
-                worst = worst.max((g - w).abs());
-                assert!(
-                    (g - w).abs() < 1e-4,
-                    "{device:?} stream {k} frame {i}: {g} against {w}"
-                );
-            }
+        for (f, p) in frames.iter().zip(vad.speech(&frames)) {
+            got[f.stream as usize].push(p);
         }
-        eprintln!("{device:?}: worst difference {worst:e} over {call} calls");
+        call += 1;
     }
+    (got, call)
 }
 
 /// Each turn model's kernels compile with the headers it is given into the cubin cache it is given, and none

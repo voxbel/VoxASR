@@ -239,18 +239,25 @@ fn escape(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "fake")]
     use std::collections::BTreeMap;
+    #[cfg(feature = "fake")]
     use std::sync::Mutex;
+    #[cfg(feature = "fake")]
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    #[cfg(feature = "fake")]
     use axum::extract::{Path as UrlPath, State};
+    #[cfg(feature = "fake")]
     use axum::http::StatusCode;
+    #[cfg(feature = "fake")]
     use axum::routing::get;
 
     use super::*;
 
     /// Files served at `https://127.0.0.1:<port>/pkg/<name>`, with a count
     /// of the requests for each.
+    #[cfg(feature = "fake")]
     #[derive(Default)]
     struct Served {
         files: Mutex<BTreeMap<String, Vec<u8>>>,
@@ -258,6 +265,7 @@ mod tests {
         all: AtomicUsize,
     }
 
+    #[cfg(feature = "fake")]
     async fn file(
         UrlPath(name): UrlPath<String>,
         State(s): State<Arc<Served>>,
@@ -273,6 +281,7 @@ mod tests {
     }
 
     /// An https server for `files`, and a fetcher that trusts only it.
+    #[cfg(feature = "fake")]
     async fn serve(files: BTreeMap<String, Vec<u8>>) -> (String, Arc<Served>, Fetcher) {
         let rcgen::CertifiedKey { cert, signing_key } =
             rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
@@ -299,6 +308,7 @@ mod tests {
     }
 
     /// The fake package's files, by name.
+    #[cfg(feature = "fake")]
     fn package_files() -> BTreeMap<String, Vec<u8>> {
         let dir = tempfile::tempdir().unwrap();
         crate::fake::write_package(dir.path()).unwrap();
@@ -317,6 +327,7 @@ mod tests {
     /// The fake package over https, `slow` sent 256 bytes every 30 ms, and
     /// nothing after `stall_after` bytes if given; a fetcher trusting only
     /// it, with a read timeout of 300 ms.
+    #[cfg(feature = "fake")]
     async fn serve_slowly(slow: &'static str, stall_after: Option<usize>) -> (String, Fetcher) {
         use futures_util::StreamExt;
         let files = package_files();
@@ -367,6 +378,7 @@ mod tests {
         )
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_file_slower_than_the_read_timeout_but_steady_is_fetched() {
         let (url, fetcher) = serve_slowly("mel_fb.bin", None).await;
@@ -383,6 +395,7 @@ mod tests {
         voxasr_model::Package::open(&dir).unwrap();
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_file_that_stops_for_longer_than_the_read_timeout_is_refused_naming_it() {
         let (url, fetcher) = serve_slowly("mel_fb.bin", Some(1024)).await;
@@ -395,12 +408,14 @@ mod tests {
         assert!(e.to_string().contains("mel_fb.bin"), "{e}");
     }
 
+    #[cfg(feature = "fake")]
     async fn fetch(f: Arc<Fetcher>, url: String, cache: PathBuf) -> Result<PathBuf, Error> {
         tokio::task::spawn_blocking(move || f.package(&url, &cache, &AtomicBool::new(false)))
             .await
             .unwrap()
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_package_is_fetched_once_and_opens() {
         let files = package_files();
@@ -422,6 +437,7 @@ mod tests {
         assert_eq!(served.all.load(Ordering::SeqCst), files.len() + 1);
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_file_that_does_not_match_its_hash_never_goes_in() {
         let mut files = package_files();
@@ -441,6 +457,7 @@ mod tests {
         assert!(!dir.join("tokens.txt").exists() && !dir.join(MANIFEST).exists());
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_file_of_another_size_never_goes_in() {
         let mut files = package_files();
@@ -459,6 +476,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_manifest_naming_a_path_outside_the_package_is_refused() {
         let mut files = package_files();
@@ -488,6 +506,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn only_https_is_fetched() {
         let (url, served, fetcher) = serve(package_files()).await;
@@ -500,6 +519,7 @@ mod tests {
         assert_eq!(served.all.load(Ordering::SeqCst), 0);
     }
 
+    #[cfg(feature = "fake")]
     #[tokio::test(flavor = "multi_thread")]
     async fn an_io_error_names_its_path() {
         let (url, _, fetcher) = serve(package_files()).await;

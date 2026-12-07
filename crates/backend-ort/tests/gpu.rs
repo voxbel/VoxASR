@@ -671,7 +671,7 @@ fn a_start_opens_only_the_files_it_checks() {
     }
 }
 
-/// `voxasr_backend_ort::onnx::external_data` against onnx's own reading of
+/// `voxasr_model::onnx::external_data` against onnx's own reading of
 /// every tensor a graph holds (external_data_helper's `_get_all_tensors`:
 /// initializers and node attribute tensors, subgraphs' included), for every
 /// graph the package names. `VOXASR_ONNX_PYTHON`: a Python with onnx.
@@ -719,7 +719,7 @@ fn the_weights_files_read_from_each_graph_are_onnxs() {
         serde_json::from_slice(&run.stdout).unwrap();
     for g in &graphs {
         let ours: Vec<String> =
-            voxasr_backend_ort::onnx::external_data(&std::fs::read(dir.join(g)).unwrap())
+            voxasr_model::onnx::external_data(&std::fs::read(dir.join(g)).unwrap())
                 .unwrap()
                 .into_iter()
                 .collect();

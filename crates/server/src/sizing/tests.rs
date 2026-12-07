@@ -9,6 +9,7 @@ fn ms(n: f64) -> Duration {
 }
 
 /// The fake package's backend at `lookaheads`, `rows` rows.
+#[cfg(feature = "fake")]
 fn spec(lookaheads: &[u32], rows: usize) -> BackendSpec {
     let dir = tempfile::tempdir().unwrap();
     crate::fake::write_package(dir.path()).unwrap();
@@ -22,6 +23,7 @@ fn spec(lookaheads: &[u32], rows: usize) -> BackendSpec {
 /// The most live streams of one group the rule takes, counted one by one:
 /// the host's part and the curve at the rows they step fit in the tick,
 /// and the rows are at most the top.
+#[cfg(feature = "fake")]
 fn by_hand(rule: &Rule, tick: Duration, window: Duration, top: usize) -> usize {
     let curve = &rule.curves[0].1;
     let step = |rows: f64| {
@@ -63,6 +65,7 @@ fn the_constants_divide_b_and_c_by_the_cores() {
     assert_eq!(Rule::new(1, vec![]).b, Duration::from_nanos(18_300));
 }
 
+#[cfg(feature = "fake")]
 #[test]
 fn the_slots_are_what_the_rule_admits_in_the_cheapest_group_or_the_build_bound() {
     let tick = ms(20.0);
@@ -103,6 +106,7 @@ fn the_rows_a_curve_is_timed_at_are_one_every_64_and_the_top() {
     assert_eq!(curve_rows(1), [1]);
 }
 
+#[cfg(feature = "fake")]
 #[test]
 fn a_groups_top_is_the_engines_step_cap() {
     let mut spec = spec(&[160, 1120], 100);

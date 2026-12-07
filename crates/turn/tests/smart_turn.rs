@@ -4,6 +4,8 @@
 //! windows. Batching runs through `tiny_turn.onnx` (`tools/fixtures/tiny_turn.py`). Needs
 //! ORT_DYLIB_PATH: the ONNX Runtime 1.31 library.
 
+#![cfg(feature = "ort")]
+
 use std::path::{Path, PathBuf};
 use std::sync::Once;
 

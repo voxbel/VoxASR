@@ -201,6 +201,7 @@ fn a_card_the_cuda_backend_runs_on_runs_it() {
                 (3, &"include".into(), &"cubins".into(), capability),
                 "{name}"
             ),
+            #[cfg(feature = "fake")]
             other => panic!("{name}: the cuda backend, not {other:?}"),
         }
         let (major, minor) = capability;
@@ -256,13 +257,19 @@ fn the_card_refuses_what_the_cuda_backend_refuses() {
 }
 
 /// The turn models run where the backend runs: on the cuda backend's card,
-/// and beside the fake backend on ONNX Runtime's CPU provider.
+/// with its CUDA headers and cubin cache, and beside the fake backend on ONNX
+/// Runtime's CPU provider.
 #[test]
 fn the_turn_models_run_on_the_backends_card() {
-    let on_card = turn_device(&on("NVIDIA L4", (8, 9))).unwrap();
-    assert!(
-        matches!(on_card, voxasr_turn::Device::Cuda { device_id: 3 }),
-        "{on_card:?}"
+    assert_eq!(
+        turn_place(&on("NVIDIA L4", (8, 9))),
+        TurnPlace::Card {
+            device: 3,
+            kernels: voxasr_turn::cuda::Kernels {
+                include: "include".into(),
+                cache: "cubins".into(),
+            },
+        }
     );
     #[cfg(feature = "fake")]
     {
@@ -271,11 +278,7 @@ fn the_turn_models_run_on_the_backends_card() {
             fp8: true,
             ..Default::default()
         });
-        let on_cpu = turn_device(&fake).unwrap();
-        assert!(
-            matches!(on_cpu, voxasr_turn::Device::Cpu { threads: 4 }),
-            "{on_cpu:?}"
-        );
+        assert_eq!(turn_place(&fake), TurnPlace::OrtCpu { threads: 4 });
     }
 }
 
@@ -1717,6 +1720,7 @@ fn precisions_are_named_as_the_flag_names_them() {
 
 /// The cuda backend checks and maps its precision's runtime file alone
 /// where the package has both.
+#[cfg(feature = "fake")]
 #[test]
 fn a_cuda_start_checks_its_precisions_runtime_file_alone() {
     let dir = tempfile::tempdir().unwrap();
@@ -2252,6 +2256,7 @@ fn the_floor_at_320_ms_is_400_ms_without_a_spec() {
     );
 }
 
+#[cfg(feature = "fake")]
 fn prompted_model() -> voxasr_model::Model {
     let d = tempfile::tempdir().unwrap();
     voxasr_model::synthetic::write_prompted(d.path());
@@ -2263,6 +2268,7 @@ fn prompted_model() -> voxasr_model::Model {
 /// `--language` resolves through the release's dictionary to one prompt for
 /// every stream, the release's default without it; a locale the dictionary does
 /// not give, or any on a release without prompts, is refused naming it.
+#[cfg(feature = "fake")]
 #[test]
 fn the_language_resolves_to_its_prompt_and_is_refused_where_none_is() {
     let m = prompted_model();

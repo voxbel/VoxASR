@@ -32,6 +32,20 @@ jobs:
         run: cargo fmt --all -- --check
       - name: clippy
         run: cargo clippy --workspace --all-features --all-targets --locked -- -D warnings
+      # A workspace build turns on what any member asks of another (voxasr-loadgen asks for voxasr-server's fake):
+      # only each member on its own shows that its default features build every target.
+      - name: clippy, default features, each member on its own
+        shell: bash
+        run: |
+          set -euo pipefail
+          members=$(cargo metadata --no-deps --format-version 1 --locked \
+            | python3 -I -c 'import json, sys; print(" ".join(p["name"] for p in json.load(sys.stdin)["packages"]))')
+          test -n "$members"
+          for m in $members; do
+            echo "::group::$m"
+            cargo clippy -p "$m" --all-targets --locked -- -D warnings
+            echo "::endgroup::"
+          done
 
   test:
     name: nextest
@@ -123,6 +137,10 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: "1"
         run: python3 -I -m unittest discover -s tools/fixtures -p "test_*.py"
+      - name: unittest tools/ort
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -I -m unittest discover -s tools/ort -p "test_*.py"
 
   eot:
     name: eot-bench tools

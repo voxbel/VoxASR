@@ -3,6 +3,8 @@
 //! plus the frames its stream has had, plus (sr - 16000), plus 1000 for each other row of the run. The
 //! released model is `tests/gpu.rs`'s. Needs ORT_DYLIB_PATH: the ONNX Runtime 1.31 library.
 
+#![cfg(feature = "ort")]
+
 use std::path::Path;
 use std::sync::Once;
 

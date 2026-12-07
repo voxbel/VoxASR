@@ -2499,6 +2499,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "clap",
+ "cudarc",
  "flate2",
  "futures-util",
  "hyper-util",
@@ -2538,13 +2539,17 @@ dependencies = [
 name = "voxasr-turn"
 version = "0.1.0"
 dependencies = [
+ "cudarc",
  "ort",
  "rayon",
  "realfft",
  "serde_json",
+ "sha2",
  "thiserror",
  "tracing",
+ "voxasr-backend-cuda",
  "voxasr-engine",
+ "voxasr-model",
 ]
 
 [[package]]

@@ -177,6 +177,13 @@ mod tests {
     }
 
     #[test]
+    fn isolate_is_ignored_as_an_unknown_parameter() {
+        let base = "encoding=linear16&sample_rate=16000";
+        assert_eq!(ok(&format!("{base}&isolate=true")), ok(base));
+        assert_eq!(ok(&format!("{base}&isolate=yes")), ok(base));
+    }
+
+    #[test]
     fn the_query_livekit_sends_is_read_and_its_extras_ignored() {
         // livekit-plugins-deepgram 1.8.10's stt.py: booleans lowercased, its
         // own parameters on every connect.

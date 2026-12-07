@@ -65,6 +65,9 @@ pub struct Params {
     pub model: Option<String>,
     /// Accepted and kept for `ConfigureSuccess`; nothing biases toward them.
     pub keyterms: Vec<String>,
+    /// `isolate=true`: the detector and Smart Turn hear the isolator's copy
+    /// of the caller's audio.
+    pub isolate: bool,
 }
 
 impl Params {
@@ -77,6 +80,7 @@ impl Params {
         let mut thresholds = Thresholds::default();
         let mut model = None;
         let mut keyterms = Vec::new();
+        let mut isolate = false;
         for (key, value) in form_urlencoded::parse(query.as_bytes()) {
             match &*key {
                 "encoding" => {
@@ -105,6 +109,17 @@ impl Params {
                 }
                 "model" => model = Some(value.into_owned()),
                 "keyterm" => keyterms.push(value.into_owned()),
+                "isolate" => {
+                    isolate = match &*value {
+                        "true" => true,
+                        "false" => false,
+                        other => {
+                            return Err(ParamError(format!(
+                                "isolate {other:?} is not true or false"
+                            )));
+                        }
+                    }
+                }
                 _ => {}
             }
         }
@@ -128,6 +143,7 @@ impl Params {
             thresholds,
             model,
             keyterms,
+            isolate,
         })
     }
 }
@@ -179,6 +195,23 @@ mod tests {
         ))
         .unwrap();
         assert_eq!(p.keyterms, ["refund", "order"]);
+    }
+
+    #[test]
+    fn isolate_is_true_or_false_and_off_unless_asked() {
+        assert!(!Params::parse(BASE).unwrap().isolate);
+        assert!(
+            Params::parse(&format!("{BASE}&isolate=true"))
+                .unwrap()
+                .isolate
+        );
+        assert!(
+            !Params::parse(&format!("{BASE}&isolate=false"))
+                .unwrap()
+                .isolate
+        );
+        let e = Params::parse(&format!("{BASE}&isolate=yes")).unwrap_err();
+        assert!(e.0.contains("isolate"), "{}", e.0);
     }
 
     #[test]

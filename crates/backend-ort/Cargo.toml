@@ -5,7 +5,7 @@ license.workspace = true
 name = "voxasr-backend-ort"
 publish.workspace = true
 rust-version.workspace = true
-version = "0.1.0"
+version = "0.2.0"
 
 [lib]
 doctest = false

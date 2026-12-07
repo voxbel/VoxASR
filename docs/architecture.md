@@ -30,7 +30,7 @@ The server is Rust, in one workspace of crates. Each has one job:
 
 `tools/` holds what runs off the serving path, in Python and shell: the package export, the NeMo reference fixtures, the cuda kernels' references, the word error rate sets and scoring, the end-of-turn benchmark, the client conformance suite and the image check.
 
-`voxasr-backend-cuda` also holds a port of Inworld's Voice Isolator to our kernels, checked against Inworld's own package by `voxasr-cuda-check`'s isolator commands (`tools/isolator` holds the references). The server does not run it.
+`voxasr-backend-cuda` also holds a port of Inworld's Voice Isolator to our kernels, checked against Inworld's own package by `voxasr-cuda-check`'s isolator commands (`tools/isolator` holds the references). The server runs it for `/v2/listen` streams that ask for it (section 8).
 
 ## 3. The life of an audio chunk
 
@@ -95,6 +95,8 @@ What each endpoint takes and sends is in [protocols.md](protocols.md).
 `/v2/listen` is a stream with a turn on top. The turn starts at its first token. A pause is the client's silence by the voice detector while no token comes; once a pause has lasted long enough, the stream is due for scoring, and again while it lasts. The scorer gives the probability that the turn is over: a score at or over the eager threshold sends `EagerEndOfTurn`, and at or over the end threshold `EndOfTurn`, each after a finish so that the turn's last word is in its text. A token after an eager end resumes the turn. `eot_timeout_ms` of pause, or the client's `ForceEndTurn`, ends a turn whatever the score.
 
 The scorer and the voice detector are traits in the engine. Their calls are batched once a tick and run beside the step, on VoxASR's own kernels on the backend's card, each model on its own CUDA stream; only the released files run there, checked by their SHA-256. Beside the fake backend they run on ONNX Runtime's CPU provider. The scorers are `silence`, which ends a turn only at its timeout, and `smart-turn`, Smart Turn on the turn's audio. The voice detector is Silero VAD, with an optional level gate that counts a voice well under the caller's own level as silence.
+
+**The isolator.** With `--isolator-streams N` above 0, a `/v2/listen` stream may ask for isolation: the voice detector and the scorer hear its audio with the sound around the caller taken out by the Voice Isolator, and the recogniser still hears the client's audio. Each tick the engine hands the isolated streams' new audio to the isolator's own thread, which steps them as one batch on the backend's card and answers them a tick later. Its weights are fetched at start from Inworld's repository at a pinned commit, or read from `--isolator-weights`, and checked against the pin's size and SHA-256. The isolator opens before the backend sizes itself, so the backend takes the memory it leaves; it is warmed and its time a tick is timed at isolated counts up to N, with every stream in a crossfade, the most a tick holds. A start whose N does not fit the tick on that time is refused. Admission counts the isolator's time at the open isolated count as part of a tick's work, so isolated streams leave less room for others, and admits an isolated stream only under N. An isolated stream falls back to the client's audio for the rest of its life if the isolator falls 2 s behind it, a step fails, the thread ends, or it has no row for the stream; once fallen back it no longer counts against N or the tick.
 
 ## 9. Invariants, and what checks each
 

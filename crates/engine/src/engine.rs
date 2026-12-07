@@ -90,6 +90,8 @@ pub struct Config {
     /// What one tick may hold (`Budget`'s rule); none admits by the slots
     /// and capacities alone.
     pub budget: Option<Budget>,
+    /// The most isolated streams admitted at once; none sets no such limit.
+    pub isolator_streams: Option<usize>,
 }
 
 impl Config {
@@ -109,6 +111,7 @@ impl Config {
             tick: Duration::from_millis(20),
             overlap: true,
             budget: None,
+            isolator_streams: None,
             prompt: None,
         }
     }
@@ -270,6 +273,9 @@ pub struct Session {
     /// On a stream opened with `turn_audio`: the detector's state, which
     /// the engine writes once a tick.
     pub voice: Option<Arc<VoiceState>>,
+    /// Admitted for the isolator: it cleans the stream's audio unless the
+    /// stream falls back to the client's.
+    pub isolated: bool,
 }
 
 struct Opened {
@@ -295,7 +301,7 @@ impl Handle {
     pub fn open(&self, config: StreamConfig) -> Result<Session, Refusal> {
         let place = self
             .admission
-            .admit(config.lookahead_ms, config.background)?;
+            .admit(config.lookahead_ms, config.background, config.isolate)?;
         let (input_tx, input_rx) = mpsc::channel(self.input_capacity);
         let (events_tx, events_rx) = mpsc::channel(self.event_capacity);
         let voice = config.turn_audio.then(Arc::default);
@@ -307,7 +313,8 @@ impl Handle {
             voice: voice.clone(),
         };
         if self.opened.send(opened).is_err() {
-            self.admission.release(place.group, config.background);
+            self.admission
+                .release(place.group, config.background, place.isolated);
             return Err(Refusal::Stopped);
         }
         Ok(Session {
@@ -315,6 +322,7 @@ impl Handle {
             input: input_tx,
             events: events_rx,
             voice,
+            isolated: place.isolated,
         })
     }
 
@@ -357,6 +365,38 @@ pub struct Report {
     pub took: Duration,
     /// `took` less its steps' time.
     pub host: Duration,
+    /// Isolated streams in the job this tick handed the isolator.
+    pub isolated: usize,
+    /// The isolator's time on the job whose answer this tick took, timed on
+    /// its own thread.
+    pub isolator: Option<Duration>,
+    /// Streams that fell back to the client's audio this tick, each with
+    /// its cause.
+    pub fallbacks: Vec<Fallback>,
+}
+
+/// Why an isolated stream fell back to the client's audio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fallback {
+    /// It outran the isolator past `BACKLOG`.
+    Bound,
+    /// The isolator's step failed.
+    StepError,
+    /// The isolator's thread ended.
+    ThreadLost,
+    /// The isolator had no row for it.
+    NoRow,
+}
+
+impl Fallback {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Bound => "bound",
+            Self::StepError => "step_error",
+            Self::ThreadLost => "thread_lost",
+            Self::NoRow => "no_row",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -530,10 +570,21 @@ impl Stream {
     }
 
     /// Isolation given up: the samples the isolator has not released heard
-    /// raw, and the stream's input after them.
-    fn unisolate(&mut self) {
-        if let Some(i) = self.isolation.take() {
-            self.push_heard(&Vec::from(i.raw));
+    /// raw, and the stream's input after them. Whether it was isolated.
+    fn unisolate(&mut self) -> bool {
+        let Some(i) = self.isolation.take() else {
+            return false;
+        };
+        self.push_heard(&Vec::from(i.raw));
+        true
+    }
+
+    /// `unisolate`, counted: admission no longer counts the stream as
+    /// isolated, and `fallbacks` has its cause.
+    fn fall_back(&mut self, cause: Fallback, admission: &Admission, fallbacks: &mut Vec<Fallback>) {
+        if self.unisolate() {
+            admission.unisolate();
+            fallbacks.push(cause);
         }
     }
 
@@ -653,6 +704,10 @@ pub struct Engine<B: Backend> {
     isolator: Option<Isolator>,
     /// `Handle::isolating`.
     isolating: Arc<AtomicBool>,
+    /// The isolator's part of this tick's report.
+    isolated: usize,
+    isolator_took: Option<Duration>,
+    fallbacks: Vec<Fallback>,
     gate: Option<GateRule>,
     clock: Arc<dyn Clock>,
     fb: Filterbank,
@@ -804,6 +859,9 @@ impl<B: Backend> Engine<B> {
             &capacity,
             config.budget.clone(),
         ));
+        if let Some(n) = config.isolator_streams {
+            admission.set_isolator_streams(n);
+        }
         let (tx, rx) = std_mpsc::channel();
         let fb = Filterbank::new(config.features, &config.filterbank);
         let isolating = Arc::new(AtomicBool::new(false));
@@ -821,6 +879,9 @@ impl<B: Backend> Engine<B> {
             voices: Voices::new(Box::new(Deaf)),
             isolator: None,
             isolating,
+            isolated: 0,
+            isolator_took: None,
+            fallbacks: Vec::new(),
             gate: None,
             clock,
             text: config.text,
@@ -914,12 +975,15 @@ impl<B: Backend> Engine<B> {
         report.took = self.clock.now().saturating_duration_since(now);
         let steps: Duration = report.steps.iter().map(|st| st.took).sum();
         report.host = report.took.saturating_sub(steps);
+        report.isolated = std::mem::take(&mut self.isolated);
+        report.isolator = self.isolator_took.take();
+        report.fallbacks = std::mem::take(&mut self.fallbacks);
         if let Some(fit) = &mut self.fit {
             let stepped: Vec<(usize, usize)> =
                 report.steps.iter().map(|st| (st.group, st.rows)).collect();
             let open = self.admission.open().0;
             self.admission
-                .set_scale(fit.add(now, open, &stepped, report.took));
+                .set_scale(fit.add(now, open, &stepped, report.isolated, report.took));
         }
         report
     }
@@ -1018,14 +1082,15 @@ impl<B: Backend> Engine<B> {
             return;
         };
         match iso.beside.take() {
-            Some(Ok((refused, released))) => {
+            Some(Ok((refused, released, took))) => {
+                self.isolator_took = Some(took);
                 for id in refused {
                     if let Some(s) = self.streams.get_mut(&id) {
                         tracing::warn!(
                             stream = id,
                             "the isolator has no row for the stream: it hears the client's audio"
                         );
-                        s.unisolate();
+                        s.fall_back(Fallback::NoRow, &self.admission, &mut self.fallbacks);
                     }
                 }
                 for c in released {
@@ -1038,9 +1103,9 @@ impl<B: Backend> Engine<B> {
                 tracing::error!(
                     "the isolator's step failed: {e}: isolated streams hear the client's audio"
                 );
-                return self.lose_isolator();
+                return self.lose_isolator(Fallback::StepError);
             }
-            None if iso.beside.lost => return self.lose_isolator(),
+            None if iso.beside.lost => return self.lose_isolator(Fallback::ThreadLost),
             None => {}
         }
         // A client faster than real time outruns an isolator that runs at
@@ -1055,13 +1120,13 @@ impl<B: Backend> Engine<B> {
                 if i.told {
                     iso.ended.push(s.id);
                 }
-                s.unisolate();
+                s.fall_back(Fallback::Bound, &self.admission, &mut self.fallbacks);
             }
         }
-        let (mut opened, mut new, mut live) = (Vec::new(), Vec::new(), false);
+        let (mut opened, mut new, mut live) = (Vec::new(), Vec::new(), 0);
         for s in self.streams.values_mut().filter(|s| !s.ended) {
             let Some(i) = &mut s.isolation else { continue };
-            live = true;
+            live += 1;
             if !std::mem::replace(&mut i.told, true) {
                 opened.push(s.id);
             }
@@ -1075,21 +1140,22 @@ impl<B: Backend> Engine<B> {
         let ended = std::mem::take(&mut iso.ended);
         // The isolator releases at its own pace: it steps every tick an
         // isolated stream lives, new samples or none.
-        if !live && ended.is_empty() {
+        if live == 0 && ended.is_empty() {
             return;
         }
         if !iso.beside.send((opened, new, ended)) {
-            self.lose_isolator();
+            return self.lose_isolator(Fallback::ThreadLost);
         }
+        self.isolated = live;
     }
 
     /// The isolator gone for good: every isolated stream hears its raw
     /// samples, then its input as a stream without isolation does.
-    fn lose_isolator(&mut self) {
+    fn lose_isolator(&mut self, cause: Fallback) {
         self.isolator = None;
         self.isolating.store(false, Ordering::Relaxed);
         for s in self.streams.values_mut() {
-            s.unisolate();
+            s.fall_back(cause, &self.admission, &mut self.fallbacks);
         }
     }
 
@@ -1142,6 +1208,7 @@ impl<B: Backend> Engine<B> {
             ref mut free_slots,
             ref mut layout,
             ref isolator,
+            ref admission,
             ref fb,
             ref groups,
             blank,
@@ -1154,6 +1221,7 @@ impl<B: Backend> Engine<B> {
         } = *self;
         let inbound = Inbound {
             isolating: isolator.is_some(),
+            admission,
             streams,
             opened,
             waiting_slot,
@@ -1495,7 +1563,8 @@ impl<B: Backend> Engine<B> {
             }
             self.layout.release(s.slot);
             self.free_slots.push(s.slot);
-            self.admission.release(s.group, s.background);
+            self.admission
+                .release(s.group, s.background, s.isolation.is_some());
         }
     }
 }
@@ -1506,6 +1575,7 @@ impl<B: Backend> Engine<B> {
 struct Inbound<'a> {
     /// An isolator is set and has not gone.
     isolating: bool,
+    admission: &'a Admission,
     streams: &'a mut BTreeMap<u64, Stream>,
     opened: &'a mut std_mpsc::Receiver<Opened>,
     waiting_slot: &'a mut Option<Opened>,
@@ -1593,6 +1663,9 @@ impl Inbound<'_> {
                 }
                 (true, true, true) => Some(Isolation::default()),
             };
+            if o.place.isolated && isolation.is_none() {
+                self.admission.unisolate();
+            }
             let mut stream = Stream {
                 id: o.place.id,
                 group: o.place.group,
@@ -2183,7 +2256,7 @@ const BACKLOG: usize = 32_000;
 type IsolatorJob = (Vec<u64>, Vec<Chunk>, Vec<u64>);
 /// The streams refused a row and the samples released, or the step's
 /// failure.
-type IsolatorAnswer = Result<(Vec<u64>, Vec<Chunk>), String>;
+type IsolatorAnswer = Result<(Vec<u64>, Vec<Chunk>, Duration), String>;
 
 /// The isolator beside the tick.
 struct Isolator {
@@ -2203,6 +2276,7 @@ impl Isolator {
                 "voxasr-isolator",
                 "the isolator's thread ended: isolated streams hear the client's audio",
                 move |(opened, new, ended): IsolatorJob| {
+                    let t0 = std::time::Instant::now();
                     isolator.end(&ended);
                     let refused: Vec<u64> =
                         opened.into_iter().filter(|&s| !isolator.open(s)).collect();
@@ -2210,7 +2284,9 @@ impl Isolator {
                         .into_iter()
                         .filter(|c| !refused.contains(&c.stream))
                         .collect();
-                    isolator.isolate(&new).map(|out| (refused, out))
+                    isolator
+                        .isolate(&new)
+                        .map(|out| (refused, out, t0.elapsed()))
                 },
             ),
             ended: Vec::new(),

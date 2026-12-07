@@ -192,6 +192,13 @@ fn an_isolated_stream_hears_the_isolators_copy_and_a_stream_beside_it_is_unchang
         .expect("frames beside")
         .stream;
     assert_eq!(frames_of(&ear, beside), frames_of(&ear_alone, b));
+    assert!(fell_back(&rig).is_empty(), "an end is no fall back");
+    assert!(
+        rig.reports
+            .iter()
+            .any(|r| r.isolated == 1 && r.isolator.is_some()),
+        "a tick's job with the isolated stream, and the isolator's time"
+    );
 }
 
 /// A sample handed to the isolator on one tick is pushed on the next, before that tick's detector frames
@@ -309,10 +316,26 @@ fn a_finish_is_answered_as_without_isolation_and_its_padding_never_reaches_the_i
     assert_eq!(log.given(id), client);
 }
 
+/// The fall backs reported over the rig's ticks, and that admission counts no isolated stream and no
+/// stream open once they have all closed.
+fn fell_back(rig: &Rig) -> Vec<Fallback> {
+    let a = rig.handle.admission();
+    assert_eq!(
+        (a.open().0, a.isolated()),
+        (0, 0),
+        "streams and isolated streams open"
+    );
+    rig.reports
+        .iter()
+        .flat_map(|r| r.fallbacks.clone())
+        .collect()
+}
+
 /// The fall back: a step that fails or a thread that ends leaves the stream on the client's audio. The
 /// ring and the detector hear the isolator's copy up to what it released, then the client's audio from
 /// there, every client sample once and in order; the handle stops reporting the isolator as running.
-fn falls_back(isolator: Delay) {
+/// The fall back is reported once, as `cause`, and admission stops counting the stream as isolated.
+fn falls_back(isolator: Delay, cause: Fallback) {
     let audio = speech(48_000, 0, 0.3);
     let mut rig = Rig::new(Setup::default());
     let ear = Ear::default();
@@ -341,16 +364,17 @@ fn falls_back(isolator: Delay) {
     let mut want = copy[..released].to_vec();
     want.extend_from_slice(&raw[released..]);
     assert_eq!(frames_of(&ear, id), whole_frames(&want));
+    assert_eq!(fell_back(&rig), [cause]);
 }
 
 #[test]
 fn a_failed_step_leaves_the_stream_on_the_clients_audio() {
-    falls_back(delay().failing_at(20));
+    falls_back(delay().failing_at(20), Fallback::StepError);
 }
 
 #[test]
 fn an_ended_thread_leaves_the_stream_on_the_clients_audio() {
-    falls_back(delay().ending_at(20));
+    falls_back(delay().ending_at(20), Fallback::ThreadLost);
 }
 
 /// What the scorer heard of a stream of `audio` opened as `plan` makes it, on `rig`.
@@ -379,6 +403,7 @@ fn isolation_without_turn_audio_is_nothing() {
     assert!(log.opened().is_empty());
     assert!(log.given.lock().unwrap().is_empty());
     assert_eq!(got, alone(Setup::default, &plan(false)));
+    assert!(fell_back(&rig).is_empty());
 }
 
 /// With no isolator set, an isolated stream hears the client's audio from its first sample.
@@ -388,6 +413,7 @@ fn with_no_isolator_a_stream_hears_the_clients_audio() {
     let mut rig = Rig::new(Setup::default());
     assert!(!rig.handle.isolating());
     heard_raw(&mut rig, scored(&audio, true), &audio);
+    assert!(fell_back(&rig).is_empty());
 }
 
 /// A stream opened once the isolator has gone hears the client's audio from its first sample, and the
@@ -419,6 +445,7 @@ fn a_stream_the_isolator_will_not_take_hears_the_clients_audio() {
         panic!("one stream refused")
     };
     assert!(log.given(id).is_empty());
+    assert_eq!(fell_back(&rig), [Fallback::NoRow]);
 }
 
 /// Each isolated stream's end reaches the isolator's ended list once, after its last samples.
@@ -589,6 +616,7 @@ fn a_client_faster_than_real_time_falls_back_past_the_backlog() {
         got.len()
     );
     assert_eq!(ends(&log), BTreeMap::from([(a, 1), (b, 1)]));
+    assert_eq!(fell_back(&rig), [Fallback::Bound]);
 }
 
 /// A client at real time in 2 s messages stays isolated for the whole stream.

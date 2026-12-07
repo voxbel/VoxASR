@@ -1466,6 +1466,7 @@ fn the_fakes_budget() -> Budget {
                 (64, Duration::from_millis(65)),
             ],
         }],
+        isolator: None,
     }
 }
 
@@ -1557,6 +1558,7 @@ fn the_engine_fits_the_scale_from_its_own_ticks() {
                 (64, Duration::from_millis(512)),
             ],
         }],
+        isolator: None,
     };
     let mut rig = Rig::new(Setup {
         cost: Some((Duration::ZERO, Duration::from_millis(8))),
@@ -2634,6 +2636,7 @@ fn settings_that_would_stall_the_engine_are_refused() {
         b: Duration::ZERO,
         c: Duration::ZERO,
         curves: vec![curve.clone(); curves],
+        isolator: None,
     };
     assert_eq!(
         err(&|c| c.budget = Some(budget(2))),

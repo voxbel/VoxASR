@@ -673,6 +673,13 @@ impl Batch {
         self.graphs = Some(HashMap::new());
     }
 
+    /// The step sizes captured as graphs so far: (frames, members' bucket, lanes' bucket).
+    pub fn captured(&self) -> Vec<(usize, usize, usize)> {
+        let mut keys: Vec<_> = self.graphs.iter().flat_map(|g| g.keys().copied()).collect();
+        keys.sort_unstable();
+        keys
+    }
+
     /// A new stream: a free row, its state cleared to zero as a new package stream starts.
     pub fn join(&mut self, m: &Model) -> Res<usize> {
         let row = self.rows.take().ok_or("the batch is full")?;

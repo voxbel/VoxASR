@@ -15,6 +15,8 @@
 //!   release reader's test (gpu/release.rs).
 //! - `VOXASR_RELEASE_3_5`: the multilingual release, for its parity test
 //!   (gpu/prompted.rs).
+//! - `VOXASR_ISOLATOR_CHECKPOINT`: the isolator's realtime checkpoint, for
+//!   the isolator behind the engine's trait (gpu/isolate.rs).
 //! - The CUDA 13 driver, NVRTC and cuBLASLt libraries on the loader's path.
 #![cfg(feature = "gpu")]
 // Device buffers go to kernels and cuBLASLt by pointer.
@@ -46,6 +48,9 @@ mod prompted;
 // The isolator's bf16 products.
 #[path = "gpu/isolator.rs"]
 mod isolator;
+// The isolator behind the engine's trait.
+#[path = "gpu/isolate.rs"]
+mod isolate;
 // The row-range search's choices, apart from the card.
 #[path = "gpu/search.rs"]
 mod search;

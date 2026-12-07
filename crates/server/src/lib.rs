@@ -2460,6 +2460,12 @@ fn start_isolator(
             use voxasr_backend_cuda::isolator::{batch, isolate};
             use voxasr_engine::isolate::Isolate;
             let ctx = turn_context(*device)?;
+            // SAFETY: this context is the isolator's alone, and it uses every buffer on its one stream, so
+            // cudarc's cross-stream events have nothing to order.
+            #[allow(unsafe_code)]
+            unsafe {
+                ctx.disable_event_tracking()
+            };
             let mut iso = isolate::Isolator::open(weights, &ctx, isolate::options(), n)
                 .map_err(|e| failed(e.to_string()))?;
             let mut sizes: Vec<usize> = (1..=n).map(|k| batch::bucket(k, n)).collect();

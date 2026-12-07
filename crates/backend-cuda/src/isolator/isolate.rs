@@ -46,13 +46,18 @@ pub struct Isolator {
 
 impl Isolator {
     /// The realtime checkpoint at `checkpoint`, refused unless its SHA-256 and tensors are the release's, on
-    /// `ctx` for at most `capacity` streams.
+    /// `ctx`, which must not track events, for at most `capacity` streams.
     pub fn open(
         checkpoint: &Path,
         ctx: &Arc<CudaContext>,
         options: Options,
         capacity: usize,
     ) -> Res<Self> {
+        // cudarc records cross-stream events on a context that tracks them, and one recorded into a capture
+        // invalidates it.
+        if ctx.is_event_tracking() {
+            return Err("the isolator's context has cudarc's event tracking on, which breaks its graphs' capture".into());
+        }
         let c = Checkpoint::open_as(checkpoint, &Expected::realtime())
             .map_err(|e| format!("{}: {e}", checkpoint.display()))?;
         let module = crate::module(ctx, "isolator.cu", "", crate::ISOLATOR_CU, None)?;

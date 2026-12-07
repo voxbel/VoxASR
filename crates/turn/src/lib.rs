@@ -11,6 +11,8 @@ use ort::session::Session;
 use ort::session::builder::GraphOptimizationLevel;
 
 pub mod cuda;
+#[doc(hidden)]
+pub mod eot_bench;
 pub mod features;
 #[cfg(feature = "ort")]
 pub mod silero;

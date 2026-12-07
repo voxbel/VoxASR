@@ -31,5 +31,9 @@ voxasr-backend-cuda.workspace = true
 voxasr-engine.workspace = true
 voxasr-model.workspace = true
 
+[[example]]
+name = "eot_items"
+required-features = ["gpu"]
+
 [dev-dependencies]
 serde_json.workspace = true

@@ -73,10 +73,10 @@ Nemotron 3.5's figures, by language and lookahead, are in [docs/benchmarks.md](d
 - **Pinning.** The first start records the commit `main` names, and `--model <name>@<commit>` pins one. `HF_TOKEN` opens a gated or private repository, `HF_ENDPOINT` names a mirror, and `--model /path/to/folder` serves the model's files from disk.
 - **Riva.** The gRPC API listens on 50051, as Riva and Speech NIM do; `--grpc-port` moves it, and 0 turns it off. A Riva client switches by address alone ([NVIDIA Riva gRPC](docs/protocols.md#6-nvidia-riva-grpc)).
 - **Lookaheads.** `--lookahead 80,160,560,1120` loads several of the model's set (80 to 1120 ms), and the first is the default; a server started without it loads one.
-- **End of turn.** `/v2/listen` ends a turn only at its `eot_timeout_ms` by default (`--turn-scorer silence`); `voxasr serve --turn-scorer smart-turn` scores each pause with Smart Turn v3.2, which the image carries ([End of turn](docs/architecture.md#8-end-of-turn)).
+- **End of turn.** `/v2/listen` ends a turn only at its `eot_timeout_ms` by default (`--turn-scorer silence`); `--turn-scorer smart-turn` scores each pause with Smart Turn v3.2, which the image carries ([End of turn](docs/architecture.md#8-end-of-turn)).
 - **Access.** `--api-key` (or `VOXASR_API_KEYS`) accepts only the keys given, and `--tls-cert` with `--tls-key` serves `wss://` and `https://`.
 - **Rolling deploys.** `--lame-duck-ms` keeps serving while `/ready` fails, then the drain lets live streams finish.
-- **Help.** `voxasr serve --help` lists every flag, and each flag also reads an environment variable.
+- **Help.** `docker run --rm voxbel/voxasr --help` lists every flag, and each flag also reads an environment variable.
 
 ## Model and licences
 

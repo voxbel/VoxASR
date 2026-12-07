@@ -29,11 +29,13 @@ pub fn options() -> Options {
     }
 }
 
-/// The ticks the curve times at each count, in a crossfade of 200 frames, 100 ticks.
-const CURVE_TICKS: usize = 40;
+/// The ticks the curve times at each count, every row in a crossfade: a crossfade's 200 frames are 100 ticks, so
+/// these span the first three of them.
+pub const CURVE_TICKS: usize = 200;
 
-/// The ticks a count may take to reach its crossfade and time it: the window's 600 frames at 2 a tick and margin.
-const CURVE_TICK_LIMIT: usize = 400;
+/// The ticks a count may take to time `CURVE_TICKS`: the third crossfade ends at frame 1,800, 900 ticks at 2
+/// frames a tick, and margin.
+const CURVE_TICK_LIMIT: usize = 1_000;
 
 pub struct Isolator {
     ctx: Arc<CudaContext>,
@@ -89,9 +91,9 @@ impl Isolator {
     }
 
     /// The batch tick's time at each of `counts` streams, timed as it runs: the streams join on one tick and
-    /// are fed silence until every row is in its first crossfade, the busiest a burst of joins makes a tick,
-    /// then the slower parity's median over `CURVE_TICKS` ticks. It runs before any stream opens, and leaves
-    /// none held.
+    /// are fed silence, and the ticks with every row in a crossfade, the busiest a burst of joins makes, are
+    /// timed until there are `CURVE_TICKS`; their 99th percentile, so the curve is the worst tick a refusal
+    /// must allow for. It runs before any stream opens, and leaves none held.
     pub fn curve(&mut self, counts: &[usize]) -> Res<Vec<std::time::Duration>> {
         if !self.streams.is_empty() {
             return Err("the curve is timed before any stream opens".into());
@@ -115,9 +117,9 @@ impl Isolator {
                 rows.iter()
                     .all(|&r| at(b.frames(r).saturating_sub(1), true).second.is_some())
             };
-            let mut timed: [Vec<std::time::Duration>; 2] = [Vec::new(), Vec::new()];
+            let mut timed: Vec<std::time::Duration> = Vec::with_capacity(CURVE_TICKS);
             let mut ticks = 0usize;
-            while timed[0].len() + timed[1].len() < CURVE_TICKS {
+            while timed.len() < CURVE_TICKS {
                 ticks += 1;
                 if ticks > CURVE_TICK_LIMIT {
                     return Err(format!(
@@ -125,24 +127,19 @@ impl Isolator {
                     )
                     .into());
                 }
-                let parity = (self.batch.ticks() % 2) as usize;
                 let in_fade = fading(&self.batch);
                 let t0 = std::time::Instant::now();
                 self.batch.tick(&self.model, &pushes)?;
                 let took = t0.elapsed();
                 if in_fade && fading(&self.batch) {
-                    timed[parity].push(took);
+                    timed.push(took);
                 }
             }
             for r in rows {
                 self.batch.leave(r)?;
             }
-            let median = |v: &mut Vec<std::time::Duration>| {
-                v.sort_unstable();
-                v.get(v.len() / 2).copied().unwrap_or_default()
-            };
-            let [mut even, mut odd] = timed;
-            out.push(median(&mut even).max(median(&mut odd)));
+            timed.sort_unstable();
+            out.push(timed[(timed.len() * 99).div_ceil(100) - 1]);
         }
         Ok(out)
     }

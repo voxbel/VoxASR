@@ -252,8 +252,8 @@ fn an_ended_streams_row_takes_the_next_stream() {
     same_bits(&got, &want, "on seven rows");
 }
 
-/// The curve times each count with every row in a crossfade (a key whose lanes' bucket passes its members') and
-/// leaves every row free: the capacity's streams open after it, and one more does not.
+/// The curve times each count at the 99th percentile of its ticks with every row in a crossfade (a key whose
+/// lanes' bucket passes its members') and leaves every row free: the capacity's streams open after it, and one more does not.
 #[test]
 fn the_curve_times_each_count_in_a_crossfade_and_leaves_every_row_free() {
     let (ctx, _stream) = device();

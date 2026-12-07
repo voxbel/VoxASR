@@ -2365,7 +2365,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "voxasr-audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "claxon",
  "thiserror",
@@ -2373,7 +2373,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-backend-cuda"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cudarc",
  "serde_json",
@@ -2388,7 +2388,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-backend-ort"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ort",
  "serde_json",
@@ -2402,7 +2402,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-engine"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "nvtx",
  "rayon",
@@ -2418,7 +2418,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-loadgen"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "clap",
@@ -2443,7 +2443,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-model"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "memmap2",
  "ring",
@@ -2458,7 +2458,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-mutants"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libc",
  "quick-xml",
@@ -2468,7 +2468,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "form_urlencoded",
@@ -2483,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-riva"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "prost",
  "protox",
@@ -2494,7 +2494,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2537,7 +2537,7 @@ dependencies = [
 
 [[package]]
 name = "voxasr-turn"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cudarc",
  "ort",

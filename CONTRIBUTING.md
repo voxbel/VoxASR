@@ -55,7 +55,7 @@ Some read more from the environment; each `tests/gpu.rs` names what it reads. `t
 
 ## Releases
 
-Every crate carries the same `version`, the one `voxasr --version` prints. A release bumps them all together in a pull request; once it merges, tag its commit on main `vX.Y.Z` with that version and push the tag. The Image workflow (`.github/workflows/image.yml`) builds and checks the image, then publishes `voxbel/voxasr` as `X.Y.Z` and `X.Y`, and as `latest` when X.Y.Z is the highest version tagged so far, and makes the tag's GitHub Release. A tag off main, or one that is not the crates' version, publishes nothing.
+Every crate takes its version from `[workspace.package]` in the root Cargo.toml, the one `voxasr --version` prints. A release bumps it in a pull request; once it merges, tag its commit on main `vX.Y.Z` with that version and push the tag. The Image workflow (`.github/workflows/image.yml`) builds and checks the image, then publishes `voxbel/voxasr` as `X.Y.Z` and `X.Y`, and as `latest` when X.Y.Z is the highest version tagged so far, and makes the tag's GitHub Release. A tag off main, or one that is not the workspace's version, publishes nothing.
 
 ## Licence
 

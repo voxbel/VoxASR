@@ -120,7 +120,7 @@ The start log gives the count at start and `voxasr_tick_admits` the count after 
 
 ## Start-up
 
-The published image, `voxbel/voxasr:0.1.0`, on the RTX PRO 6000, measured 2026-12-04. Each model starts by name with the quick start's command, run with `-d`, into an empty named volume of its own, then again on that volume after a stop. Each start is timed from the command below to `/ready` answering, polled every 0.2 s. A first start downloads the model from Hugging Face over the network of the box, a GCP VM in europe-west2. Driver 580.178.04.
+Release 0.1.0's image, `voxbel/voxasr:0.1.0`, on the RTX PRO 6000, measured 2026-12-04. Each model starts by name with the quick start's command, run with `-d`, into an empty named volume of its own, then again on that volume after a stop. Each start is timed from the command below to `/ready` answering, polled every 0.2 s. A first start downloads the model from Hugging Face over the network of the box, a GCP VM in europe-west2. Driver 580.178.04.
 
 | Model | First start | Restart |
 | --- | ---: | ---: |

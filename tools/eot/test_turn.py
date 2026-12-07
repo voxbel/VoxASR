@@ -74,7 +74,19 @@ class Score(unittest.TestCase):
         self.assertEqual(got, {"holds": 2, "false_ends": 1, "false_end_rate": 0.5, "shifts": 2, "hits": 2,
                                "misses": 0, "miss_rate": 0.0, "latency_p50_ms": 100, "latency_p90_ms": 400,
                                "outside": 0, "ends": 3, "cut_ins": 0, "cut_ins_resumed": 0, "cut_ins_first": 0,
-                               "cut_in_share": 0.0, "cut_ins_per_min": None})
+                               "cut_in_share": 0.0, "cut_ins_per_min": None, "ends_per_shift": 1.0,
+                               "ends_per_hold": 0.5})
+
+    def test_ends_per_silence_count_every_end_inside_each_kind(self):
+        got = T.score(self.SPANS, [1100, 1400, 2100, 2200, 2300, 4100, 5000], [])
+        # the first hold has two ends, the second none; the first shift three, the second one; 5000 is in neither
+        self.assertEqual((got.hold_ends, got.shift_ends), (2, 4))
+        s = got.summary()
+        self.assertEqual((s["ends_per_hold"], s["ends_per_shift"]), (1.0, 2.0))
+        self.assertEqual(T.Score().summary()["ends_per_hold"], None)
+        both = T.combine([got, T.score(self.SPANS, [1200], [])])
+        self.assertEqual((both.hold_ends, both.shift_ends), (3, 4))
+        self.assertEqual((both + T.Score()).hold_ends, 3)
 
     def test_scores_over_several_rows_add_up(self):
         one = T.score(self.SPANS, [1499, 2400, 5000], [])

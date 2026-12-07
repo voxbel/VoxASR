@@ -73,6 +73,8 @@ class Score:
     cut_ins_resumed: int = 0  # of those, in the first RESUMED_MS of speech after a hold
     cut_ins_first: int = 0  # of those, before the row's first span
     speech_ms: int = 0  # the speaker's speech
+    shift_ends: int = 0  # every end inside a shift, its first and any after it
+    hold_ends: int = 0  # every end inside a hold
 
     def __add__(self, o: "Score") -> "Score":
         return combine([self, o])
@@ -95,6 +97,8 @@ class Score:
             "cut_ins_first": self.cut_ins_first,
             "cut_in_share": self.cut_ins / self.ends if self.ends else None,
             "cut_ins_per_min": self.cut_ins / (self.speech_ms / 60_000) if self.speech_ms else None,
+            "ends_per_shift": self.shift_ends / self.shifts if self.shifts else None,
+            "ends_per_hold": self.hold_ends / self.holds if self.holds else None,
         }
 
 
@@ -114,6 +118,8 @@ def combine(scores: list[Score]) -> Score:
         out.cut_ins_resumed += sc.cut_ins_resumed
         out.cut_ins_first += sc.cut_ins_first
         out.speech_ms += sc.speech_ms
+        out.shift_ends += sc.shift_ends
+        out.hold_ends += sc.hold_ends
     return out
 
 
@@ -132,8 +138,10 @@ def score(spans: list[Span], decisions: list[int], speech: list[Interval]) -> Sc
         if sp.label == "hold":
             out.holds += 1
             out.false_ends += int(j > i)
+            out.hold_ends += j - i
         elif sp.label == "shift":
             out.shifts += 1
+            out.shift_ends += j - i
             if j > i:
                 out.hits += 1
                 out.latencies.append(ds[i] - sp.start)

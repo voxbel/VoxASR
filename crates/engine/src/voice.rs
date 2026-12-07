@@ -186,6 +186,9 @@ pub(crate) struct Listening {
     /// Samples pushed.
     #[cfg(test)]
     pushed: u64,
+    /// Frames handed to the detector.
+    #[cfg(test)]
+    given: u64,
     /// Frames answered.
     heard: u64,
     /// The frame the speech under way started at.
@@ -207,6 +210,8 @@ impl Default for Listening {
             pending: Vec::new(),
             #[cfg(test)]
             pushed: 0,
+            #[cfg(test)]
+            given: 0,
             heard: 0,
             run: None,
             silent_from: 0,
@@ -241,6 +246,12 @@ impl Listening {
         self.pushed
     }
 
+    /// Frames handed to the detector so far.
+    #[cfg(test)]
+    pub(crate) fn given(&self) -> u64 {
+        self.given
+    }
+
     /// The whole frames pushed since the last call.
     pub(crate) fn frames(&mut self, stream: u64) -> Vec<Frame> {
         let whole = self.pending.len() / FRAME * FRAME;
@@ -252,6 +263,10 @@ impl Listening {
             })
             .collect();
         self.pending.drain(..whole);
+        #[cfg(test)]
+        {
+            self.given += out.len() as u64;
+        }
         if self.gate.is_some() {
             for f in &out {
                 self.powers.push_back(frame_power(&f.audio));

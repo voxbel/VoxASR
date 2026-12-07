@@ -192,7 +192,8 @@ fn an_isolated_stream_hears_the_isolators_copy_and_a_stream_beside_it_is_unchang
 
 /// A sample handed to the isolator on one tick is pushed on the next, before that tick's detector frames
 /// and score asks are read: after each tick the ring and the detector have the samples handed up to the
-/// tick before, less the delay, and a score asked on a tick hears as much.
+/// tick before, less the delay, the detector those samples' whole frames, and a score asked on a tick hears
+/// as much.
 #[test]
 fn the_isolators_copy_is_heard_one_tick_after_it_is_handed_over() {
     let mut rig = Rig::new(Setup::default());
@@ -235,6 +236,11 @@ fn the_isolators_copy_is_heard_one_tick_after_it_is_handed_over() {
             st.listening.as_ref().unwrap().pushed(),
             want,
             "after tick {t}"
+        );
+        assert_eq!(
+            st.listening.as_ref().unwrap().given(),
+            want / crate::voice::FRAME as u64,
+            "frames handed to the detector after tick {t}"
         );
         let (heard, _) = s.voice.as_ref().unwrap().read();
         assert!(

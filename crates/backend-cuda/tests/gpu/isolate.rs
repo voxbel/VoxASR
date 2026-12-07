@@ -46,13 +46,13 @@ fn audio(rng: &mut Lcg, samples: usize) -> Vec<f32> {
         .collect()
 }
 
-/// Eight streams joining over 30 ticks, one leaving mid-stream.
-fn schedule() -> Vec<Planned> {
+/// Eight streams of `seconds` and a little more each, the eighth joining on tick `last`, one leaving on tick 90.
+fn schedule(seconds: usize, last: usize) -> Vec<Planned> {
     let mut rng = Lcg(5);
     (0..8)
         .map(|i| Planned {
-            input: audio(&mut rng, 16_000 * 3 + 1_000 * i),
-            join: [0, 0, 3, 7, 7, 12, 20, 30][i],
+            input: audio(&mut rng, 16_000 * seconds + 1_000 * i),
+            join: [0, 0, 3, 7, 7, 12, 20, last][i],
             leave: (i == 4).then_some(90),
         })
         .collect()
@@ -123,15 +123,26 @@ fn reference(ctx: &Arc<CudaContext>, capacity: usize, plans: &[Planned]) -> Vec<
 
 /// The same schedule through the trait, as the engine's isolator thread drives it: a stream is opened on its
 /// join tick, hands `hand(i, tick)` samples a tick (its input's next, until it ends or its leave), and is named
-/// ended on the tick after the isolator has pushed its last sample. Each stream's release, and the most any
-/// stream handing a tick's samples a tick lagged.
+/// ended on the tick after the isolator has pushed its last sample. On a tick it holds `capacity` streams, one
+/// more is refused. Each stream's release, and the most any stream handing a tick's samples a tick lagged.
 fn through_trait(
     ctx: &Arc<CudaContext>,
     capacity: usize,
     plans: &[Planned],
     hand: impl Fn(usize, usize) -> usize,
 ) -> (Vec<Vec<f32>>, usize) {
-    let mut iso = Isolator::open(&checkpoint(), ctx, options(), capacity).unwrap();
+    let iso = Isolator::open(&checkpoint(), ctx, options(), capacity).unwrap();
+    let (released, lag, _) = serve(iso, capacity, plans, hand);
+    (released, lag)
+}
+
+/// `through_trait` on a given isolator, which it returns.
+fn serve(
+    mut iso: Isolator,
+    capacity: usize,
+    plans: &[Planned],
+    hand: impl Fn(usize, usize) -> usize,
+) -> (Vec<Vec<f32>>, usize, Isolator) {
     let n = plans.len();
     let (mut handed, mut queued, mut released) = (vec![0; n], vec![0; n], vec![Vec::new(); n]);
     let (mut open, mut ended, mut done) = (vec![false; n], Vec::new(), vec![false; n]);
@@ -146,6 +157,12 @@ fn through_trait(
             }
             if !open[i] {
                 continue;
+            }
+            if open.iter().filter(|&&o| o).count() == capacity {
+                assert!(
+                    !iso.open(u64::MAX),
+                    "tick {tick}: a stream past the capacity taken"
+                );
             }
             let last = p
                 .leave
@@ -185,7 +202,19 @@ fn through_trait(
     }
     iso.isolate(&[], &ended).unwrap();
     assert_eq!(iso.held(), 0);
-    (released, lag)
+    (released, lag, iso)
+}
+
+fn same_bits(got: &[Vec<f32>], want: &[Vec<f32>], what: &str) {
+    for (i, (g, w)) in got.iter().zip(want).enumerate() {
+        assert!(!w.is_empty(), "stream {i} released nothing");
+        assert!(
+            g.len() == w.len() && g.iter().zip(w).all(|(a, b)| a.to_bits() == b.to_bits()),
+            "stream {i} {what}: {} samples through the trait, {} through the batch",
+            g.len(),
+            w.len()
+        );
+    }
 }
 
 /// Every stream's release through the trait equals isolator-batch's on the same schedule, bit for bit; a stream
@@ -194,19 +223,11 @@ fn through_trait(
 #[test]
 fn the_isolator_through_the_trait_releases_what_the_batch_run_releases() {
     let (ctx, _stream) = device();
-    let plans = schedule();
+    let plans = schedule(3, 30);
     let want = reference(&ctx, 8, &plans);
     let steady = |_: usize, _: usize| TICK16;
     let (got, lag) = through_trait(&ctx, 8, &plans, steady);
-    for (i, (g, w)) in got.iter().zip(&want).enumerate() {
-        assert!(!w.is_empty(), "stream {i} released nothing");
-        assert!(
-            g.len() == w.len() && g.iter().zip(w).all(|(a, b)| a.to_bits() == b.to_bits()),
-            "stream {i}: {} samples through the trait, {} through the batch",
-            g.len(),
-            w.len()
-        );
-    }
+    same_bits(&got, &want, "at real time");
     assert!(lag <= DELAY16, "a lag of {lag} samples, past {DELAY16}");
     eprintln!("the most a real-time stream lagged: {lag} samples of {DELAY16}");
     let join = plans[2].join;
@@ -216,12 +237,18 @@ fn the_isolator_through_the_trait_releases_what_the_batch_run_releases() {
         _ => TICK16,
     };
     let (burst, _) = through_trait(&ctx, 8, &plans, bursty);
-    for (i, (g, w)) in burst.iter().zip(&want).enumerate() {
-        assert!(
-            g.len() == w.len() && g.iter().zip(w).all(|(a, b)| a.to_bits() == b.to_bits()),
-            "stream {i} beside a stream handing 640 a second tick"
-        );
-    }
+    same_bits(&burst, &want, "beside a stream handing 640 a second tick");
+}
+
+/// Seven rows for eight streams: the eighth joins after the stream leaving on tick 90 has ended, on its freed
+/// row, and releases what isolator-batch releases; a stream past the seven is refused while they are held.
+#[test]
+fn an_ended_streams_row_takes_the_next_stream() {
+    let (ctx, _stream) = device();
+    let plans = schedule(3, 95);
+    let want = reference(&ctx, 7, &plans);
+    let (got, _) = through_trait(&ctx, 7, &plans, |_, _| TICK16);
+    same_bits(&got, &want, "on seven rows");
 }
 
 /// A checkpoint with one byte changed is refused, naming the file.
@@ -241,24 +268,43 @@ fn a_changed_checkpoint_is_refused_naming_it() {
     assert!(err.contains(&path.display().to_string()), "{err}");
 }
 
-/// `warm` captures each members' bucket up to the capacity and leaves no stream joined.
+/// After `warm` at each members' bucket up to the capacity, serving captures no graph: not at any batch size,
+/// nor once streams are in a crossfade (a key whose lanes' bucket passes its members', which the same schedule
+/// unwarmed shows it reaches). Warming joins no stream.
 #[test]
-fn warming_captures_every_bucket_and_holds_no_stream() {
+fn after_warming_serving_captures_nothing() {
     let (ctx, _stream) = device();
-    let capacity = 16;
+    let capacity = 8;
+    // Seven seconds: past frame 400, where each stream's first crossfade starts.
+    let plans = schedule(7, 30);
+    let cold = Isolator::open(&checkpoint(), &ctx, options(), capacity).unwrap();
+    let (_, _, cold) = serve(cold, capacity, &plans, |_, _| TICK16);
+    let served = cold.captured();
+    assert!(
+        served.iter().any(|&(_, members, lanes)| lanes > members),
+        "the schedule reached no crossfade: {served:?}"
+    );
+    drop(cold);
     let mut iso = Isolator::open(&checkpoint(), &ctx, options(), capacity).unwrap();
     let mut sizes: Vec<usize> = (1..=capacity).map(|n| bucket(n, capacity)).collect();
     sizes.dedup();
+    let t = std::time::Instant::now();
     iso.warm(&sizes).unwrap();
+    let warmed = iso.captured();
+    eprintln!(
+        "warming captured {} graphs in {:?}",
+        warmed.len(),
+        t.elapsed()
+    );
     assert_eq!(iso.held(), 0);
-    let captured = iso.captured();
-    for b in &sizes {
+    for key in &served {
         assert!(
-            captured.iter().any(|&(_, members, _)| members == *b),
-            "bucket {b} not captured: {captured:?}"
+            warmed.contains(key),
+            "{key:?} served but not warmed: {warmed:?}"
         );
     }
-    assert!(iso.open(0), "a stream after warming");
+    let (_, _, iso) = serve(iso, capacity, &plans, |_, _| TICK16);
+    assert_eq!(iso.captured(), warmed, "serving captured after warming");
 }
 
 /// A detector that keeps every frame it hears and hears silence.
@@ -457,17 +503,16 @@ fn through_the_engine_the_detector_hears_the_batch_runs_release() {
         let heard = ear.of(s.id);
         let kept: Vec<f32> = w.iter().map(|&x| as_heard(x)).collect();
         let whole = kept.len() / voxasr_engine::voice::FRAME * voxasr_engine::voice::FRAME;
-        assert!(
-            heard.len() >= whole.saturating_sub(DELAY16 + 2 * TICK16),
-            "stream {i}: {} of {whole}",
-            heard.len()
+        assert_eq!(
+            heard.len(),
+            whole,
+            "stream {i}: all of the batch run's release heard"
         );
         assert!(
             heard
                 .iter()
                 .zip(&kept)
-                .all(|(a, b)| a.to_bits() == b.to_bits())
-                && heard.len() <= whole,
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
             "stream {i}'s frames are not the batch run's release"
         );
     }

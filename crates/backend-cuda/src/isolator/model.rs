@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use cudarc::driver::sys::{CUgraphInstantiate_flags, CUstreamCaptureMode};
 use cudarc::driver::{CudaGraph, CudaSlice, DeviceRepr, ValidAsZeroBits};
 
-use super::batch::{Member, Rows, bucket, plan, tables};
+use super::batch::{Member, Rows, bucket, keys, plan, tables};
 use super::fir;
 use super::run::{
     Attention, Band, Blend, Dev, Fp8Slab, Hist, Hist8, History, LaneRef, MambaBlock, Scratch,
@@ -680,6 +680,38 @@ impl Batch {
         keys
     }
 
+    /// `batch::keys` for this batch.
+    pub fn keys(&self, windows: bool, members: usize) -> Vec<(usize, usize, usize)> {
+        keys(self.capacity, self.frames, windows, members)
+    }
+
+    /// The step size `key` (frames, members' bucket, lanes' bucket) captured as a graph unless it is: its
+    /// kernels recorded on the stream, not run.
+    pub fn capture(&mut self, m: &Model, key: (usize, usize, usize)) -> Res<()> {
+        if self.external.is_some() || !self.record.at.is_empty() {
+            return Err(
+                "a batch keeping records or given the decoder's output runs eagerly".into(),
+            );
+        }
+        let graphs = self.graphs.as_ref().ok_or("the batch is not graphed")?;
+        if graphs.contains_key(&key) {
+            return Ok(());
+        }
+        let (count, bm, bl) = key;
+        let s = &m.dev.stream;
+        s.begin_capture(CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL)?;
+        // `first` names a step only for its records, which a graphed batch keeps none of.
+        let r = self.enqueue(m, count, bm, bl, 0);
+        let g = s.end_capture(
+            CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH,
+        )?;
+        r?;
+        let g = g.ok_or("an empty capture")?;
+        g.upload()?;
+        self.graphs.as_mut().expect("graphed").insert(key, g);
+        Ok(())
+    }
+
     /// A new stream: a free row, its state cleared to zero as a new package stream starts.
     pub fn join(&mut self, m: &Model) -> Res<usize> {
         let row = self.rows.take().ok_or("the batch is full")?;
@@ -1111,18 +1143,7 @@ impl Batch {
         let first = members[0].first;
         if graphed {
             let key = (count, bm, bl);
-            if !self.graphs.as_ref().expect("graphed").contains_key(&key) {
-                let s = &d.stream;
-                s.begin_capture(CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL)?;
-                let r = self.enqueue(m, count, bm, bl, first);
-                let g = s.end_capture(
-                    CUgraphInstantiate_flags::CUDA_GRAPH_INSTANTIATE_FLAG_AUTO_FREE_ON_LAUNCH,
-                )?;
-                r?;
-                let g = g.ok_or("an empty capture")?;
-                g.upload()?;
-                self.graphs.as_mut().expect("graphed").insert(key, g);
-            }
+            self.capture(m, key)?;
             self.graphs.as_ref().expect("graphed")[&key].launch()?;
         } else {
             self.enqueue(m, count, bm, bl, first)?;

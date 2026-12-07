@@ -309,3 +309,27 @@ fn a_padded_steps_extra_rows_read_and_write_only_the_scratch_row_and_the_real_on
         }
     }
 }
+
+/// Worked by hand at SPACING 8: members' buckets of 8 rows are 1 and 8, lanes' buckets of 16 are 1, 8 and 16.
+#[test]
+fn keys_cover_every_lanes_bucket_a_crossfade_reaches() {
+    let at = |bm: usize, bls: &[usize]| -> Vec<(usize, usize, usize)> {
+        let mut v: Vec<_> = (1..=4)
+            .flat_map(|c| bls.iter().map(move |&bl| (c, bm, bl)))
+            .collect();
+        v.sort_unstable();
+        v
+    };
+    // One member, a lane or two.
+    assert_eq!(keys(8, 4, true, 1), at(1, &[1, 8]));
+    // Two to eight members, two to sixteen lanes.
+    assert_eq!(keys(8, 4, true, 3), at(8, &[8, 16]));
+    assert_eq!(keys(8, 4, true, 8), at(8, &[8, 16]));
+    // Past the capacity is the capacity's bucket.
+    assert_eq!(keys(8, 4, true, 20), at(8, &[8, 16]));
+    // Without windows, no second lane.
+    assert_eq!(keys(8, 4, false, 3), at(8, &[8]));
+    assert_eq!(keys(8, 2, false, 1), vec![(1, 1, 1), (2, 1, 1)]);
+    // At 24 rows the members' bucket 16 (9 to 16 members) reaches lanes' buckets 16 to 32.
+    assert_eq!(keys(24, 4, true, 12), at(16, &[16, 24, 32]));
+}

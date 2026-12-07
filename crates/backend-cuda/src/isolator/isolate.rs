@@ -143,30 +143,15 @@ impl Isolate for Isolator {
         self.step().map_err(|e| e.to_string())
     }
 
-    /// Each members' bucket up to the capacity stepped once on rows it joins and leaves, so its graph is
-    /// captured before a stream needs it.
+    /// Every step size a stream can need at each of `sizes` members (up to the capacity), crossfades' second
+    /// lanes included, captured as a graph before a stream needs it. No stream joins.
     fn warm(&mut self, sizes: &[usize]) -> Result<(), String> {
         let mut warm = || -> Res<()> {
             self.ctx.bind_to_thread()?;
+            let windows = self.model.options.windows;
             for &n in sizes {
-                let n = n.min(self.batch.capacity - self.streams.len());
-                let mut rows = Vec::new();
-                for _ in 0..n {
-                    // Every warming row on the phase its tick does not give, one phase for all, so each step
-                    // runs at this bucket.
-                    self.batch.shift_next_join();
-                    rows.push(self.batch.join(&self.model)?);
-                }
-                let zeros = vec![0.0; TICK16];
-                // Enough ticks for every row's first step: an analysis frame, the read-ahead and a step's phase.
-                let ticks = DELAY16.div_ceil(TICK16) + 2;
-                for _ in 0..ticks {
-                    let pushes: Vec<(usize, &[f32])> =
-                        rows.iter().map(|&r| (r, &zeros[..])).collect();
-                    self.batch.tick(&self.model, &pushes)?;
-                }
-                for r in rows {
-                    self.batch.leave(r)?;
+                for key in self.batch.keys(windows, n) {
+                    self.batch.capture(&self.model, key)?;
                 }
             }
             Ok(())

@@ -37,6 +37,19 @@ pub const CURVE_TICKS: usize = 200;
 /// frames a tick, and margin.
 const CURVE_TICK_LIMIT: usize = 1_000;
 
+/// A context on CUDA device `device` for the isolator alone, with cudarc's event tracking off, as `Isolator::open`
+/// needs.
+pub fn context(device: usize) -> Res<Arc<CudaContext>> {
+    let ctx = CudaContext::new(device)?;
+    // SAFETY: the context is the isolator's alone, and the isolator uses every buffer it makes on the one stream
+    // `Isolator::open` makes, so cudarc's cross-stream events have nothing to order.
+    #[allow(unsafe_code)]
+    unsafe {
+        ctx.disable_event_tracking()
+    };
+    Ok(ctx)
+}
+
 pub struct Isolator {
     ctx: Arc<CudaContext>,
     model: Model,

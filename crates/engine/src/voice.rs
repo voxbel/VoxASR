@@ -183,6 +183,8 @@ impl VoiceState {
 pub(crate) struct Listening {
     /// Samples short of a frame, as the stream keeps them.
     pending: Vec<i16>,
+    /// Samples pushed.
+    pushed: u64,
     /// Frames answered.
     heard: u64,
     /// The frame the speech under way started at.
@@ -202,6 +204,7 @@ impl Default for Listening {
     fn default() -> Self {
         Self {
             pending: Vec::new(),
+            pushed: 0,
             heard: 0,
             run: None,
             silent_from: 0,
@@ -224,6 +227,12 @@ impl Listening {
     /// Samples as the stream keeps them.
     pub(crate) fn push(&mut self, samples: &[i16]) {
         self.pending.extend_from_slice(samples);
+        self.pushed += samples.len() as u64;
+    }
+
+    /// Samples pushed so far.
+    pub(crate) fn pushed(&self) -> u64 {
+        self.pushed
     }
 
     /// The whole frames pushed since the last call.

@@ -27,6 +27,7 @@ use crate::clock::Clock;
 use crate::endpoint::{self, Endpointer};
 use crate::features::{self, Filterbank, Scratch};
 use crate::framing::Framing;
+use crate::isolate::{Chunk, Isolate};
 use crate::layout::{Layout, Run};
 use crate::scorer::{Ask, Heard, Scorer, Silence, kept};
 use crate::text::Text;
@@ -161,6 +162,10 @@ pub struct StreamConfig {
     /// The stream's language prompt, below `BackendSpec::prompts`; `None`
     /// takes `Config::prompt`.
     pub prompt: Option<u32>,
+    /// With `turn_audio`, the detector and the scorer hear the isolator's
+    /// copy of the client's audio (`Engine::set_isolator`). A stream that
+    /// cannot have it hears the client's audio raw, from its first sample.
+    pub isolate: bool,
 }
 
 /// What a session sends. `tail` on a finish or a close: the samples the
@@ -310,6 +315,12 @@ impl Handle {
             events: events_rx,
             voice,
         })
+    }
+
+    /// Whether the isolator is running: from `Engine::set_isolator` until
+    /// its thread ends or a step fails.
+    pub fn isolating(&self) -> bool {
+        false
     }
 
     /// Refuse new streams; open ones carry on.
@@ -870,6 +881,10 @@ impl<B: Backend> Engine<B> {
     pub fn set_vad(&mut self, vad: Box<dyn Vad>) {
         self.voices = Voices::new(vad);
     }
+
+    /// The isolator for streams opened from now with `isolate` and
+    /// `turn_audio`; none until set.
+    pub fn set_isolator(&mut self, _isolator: Box<dyn Isolate>) {}
 
     /// The level gate for streams opened from now with `turn_audio`; none
     /// until set.

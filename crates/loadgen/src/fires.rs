@@ -130,6 +130,7 @@ async fn one(handle: &Handle, lookahead_ms: u32, s: Stream) -> Result<Vec<Event>
         endpointing_ms: Some(s.endpointing_ms),
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };

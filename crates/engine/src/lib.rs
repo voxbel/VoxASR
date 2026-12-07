@@ -7,6 +7,7 @@ pub mod engine;
 pub mod fake;
 pub mod features;
 pub mod framing;
+pub mod isolate;
 pub mod layout;
 pub mod prompts;
 pub mod scorer;

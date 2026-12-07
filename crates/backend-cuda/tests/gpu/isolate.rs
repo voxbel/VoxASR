@@ -252,6 +252,32 @@ fn an_ended_streams_row_takes_the_next_stream() {
     same_bits(&got, &want, "on seven rows");
 }
 
+/// The curve times each count with every row in a crossfade (a key whose lanes' bucket passes its members') and
+/// leaves every row free: the capacity's streams open after it, and one more does not.
+#[test]
+fn the_curve_times_each_count_in_a_crossfade_and_leaves_every_row_free() {
+    let (ctx, _stream) = device();
+    let capacity = 8;
+    let mut iso = Isolator::open(&checkpoint(), &ctx, options(), capacity).unwrap();
+    let t = std::time::Instant::now();
+    let times = iso.curve(&[1, 4, 8]).unwrap();
+    eprintln!(
+        "the curve at 1, 4 and 8 streams: {times:?}, in {:?}",
+        t.elapsed()
+    );
+    assert_eq!(times.len(), 3);
+    assert!(times.iter().all(|t| !t.is_zero()), "{times:?}");
+    let captured = iso.captured();
+    assert!(
+        captured.iter().any(|&(_, members, lanes)| lanes > members),
+        "no crossfade timed: {captured:?}"
+    );
+    assert_eq!(iso.held(), 0);
+    assert!((0..capacity as u64).all(|s| iso.open(s)));
+    assert!(!iso.open(99));
+    assert!(iso.curve(&[1]).is_err(), "timed with streams open");
+}
+
 /// A checkpoint with one byte changed is refused, naming the file.
 #[test]
 fn a_changed_checkpoint_is_refused_naming_it() {

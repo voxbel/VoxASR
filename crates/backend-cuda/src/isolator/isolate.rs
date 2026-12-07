@@ -11,7 +11,7 @@ use voxasr_engine::isolate::{Chunk, Isolate};
 use super::fir;
 use super::model::{Batch, Model, Options, TICK16};
 use super::run::Dev;
-use super::stream::LOOKAHEAD;
+use super::stream::{LOOKAHEAD, at};
 use super::weights::{Checkpoint, Expected, Weights};
 use super::{HOP, N_FFT};
 use crate::Res;
@@ -28,6 +28,12 @@ pub fn options() -> Options {
         ..Options::default()
     }
 }
+
+/// The ticks the curve times at each count, in a crossfade of 200 frames, 100 ticks.
+const CURVE_TICKS: usize = 40;
+
+/// The ticks a count may take to reach its crossfade and time it: the window's 600 frames at 2 a tick and margin.
+const CURVE_TICK_LIMIT: usize = 400;
 
 pub struct Isolator {
     ctx: Arc<CudaContext>,
@@ -75,6 +81,65 @@ impl Isolator {
     /// `Batch::captured`.
     pub fn captured(&self) -> Vec<(usize, usize, usize)> {
         self.batch.captured()
+    }
+
+    /// The batch tick's time at each of `counts` streams, timed as it runs: the streams join on one tick and
+    /// are fed silence until every row is in its first crossfade, the busiest a burst of joins makes a tick,
+    /// then the slower parity's median over `CURVE_TICKS` ticks. It runs before any stream opens, and leaves
+    /// none held.
+    pub fn curve(&mut self, counts: &[usize]) -> Res<Vec<std::time::Duration>> {
+        if !self.streams.is_empty() {
+            return Err("the curve is timed before any stream opens".into());
+        }
+        self.ctx.bind_to_thread()?;
+        let silence = vec![0.0f32; TICK16];
+        let mut out = Vec::with_capacity(counts.len());
+        for &n in counts {
+            if n == 0 || n > self.batch.capacity {
+                return Err(format!(
+                    "{n} streams, and the isolator holds 1 to {}",
+                    self.batch.capacity
+                )
+                .into());
+            }
+            let rows = (0..n)
+                .map(|_| self.batch.join(&self.model))
+                .collect::<Res<Vec<usize>>>()?;
+            let pushes: Vec<(usize, &[f32])> = rows.iter().map(|&r| (r, &silence[..])).collect();
+            let fading = |b: &Batch| {
+                rows.iter()
+                    .all(|&r| at(b.frames(r).saturating_sub(1), true).second.is_some())
+            };
+            let mut timed: [Vec<std::time::Duration>; 2] = [Vec::new(), Vec::new()];
+            let mut ticks = 0usize;
+            while timed[0].len() + timed[1].len() < CURVE_TICKS {
+                ticks += 1;
+                if ticks > CURVE_TICK_LIMIT {
+                    return Err(format!(
+                        "{n} streams never all reached a crossfade in {CURVE_TICK_LIMIT} ticks"
+                    )
+                    .into());
+                }
+                let parity = (self.batch.ticks() % 2) as usize;
+                let in_fade = fading(&self.batch);
+                let t0 = std::time::Instant::now();
+                self.batch.tick(&self.model, &pushes)?;
+                let took = t0.elapsed();
+                if in_fade && fading(&self.batch) {
+                    timed[parity].push(took);
+                }
+            }
+            for r in rows {
+                self.batch.leave(r)?;
+            }
+            let median = |v: &mut Vec<std::time::Duration>| {
+                v.sort_unstable();
+                v.get(v.len() / 2).copied().unwrap_or_default()
+            };
+            let [mut even, mut odd] = timed;
+            out.push(median(&mut even).max(median(&mut odd)));
+        }
+        Ok(out)
     }
 
     /// One batch tick: at most a tick's samples of each stream with any waiting.

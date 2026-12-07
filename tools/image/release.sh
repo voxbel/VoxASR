@@ -24,8 +24,13 @@ if ! git merge-base --is-ancestor "$commit" "$main"; then
   exit 1
 fi
 
-crate=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' \
-  crates/server/Cargo.toml)
+# voxasr-server's version as Cargo resolves it: its own, or the workspace's when it inherits.
+crate=$(python3 -I -c '
+import sys, tomllib
+v = tomllib.load(open(sys.argv[1], "rb"))["package"]["version"]
+if isinstance(v, dict) and v.get("workspace") is True:
+    v = tomllib.load(open(sys.argv[2], "rb"))["workspace"]["package"]["version"]
+print(v)' crates/server/Cargo.toml Cargo.toml)
 if [ "$crate" != "$version" ]; then
   echo "$tag is not voxasr-server's version, $crate" >&2
   exit 1

@@ -46,6 +46,9 @@ pub struct Metrics {
     state_rows: IntGauge,
     precision: IntGaugeVec,
     backend: IntGaugeVec,
+    isolated: IntGauge,
+    isolator_seconds: Histogram,
+    fallbacks: IntCounterVec,
     /// The backend's saturation count at the last tick.
     last_saturated: Mutex<u64>,
 }
@@ -220,6 +223,27 @@ impl Metrics {
             &["backend"],
         )
         .expect("valid");
+        let isolated = IntGauge::new(
+            "voxasr_isolated_streams",
+            "Streams whose audio the isolator cleans, at the last tick",
+        )
+        .expect("valid");
+        let isolator_seconds = Histogram::with_opts(
+            HistogramOpts::new(
+                "voxasr_isolator_step_seconds",
+                "Time of one tick's isolator step, on its own thread",
+            )
+            .buckets(tick_buckets()),
+        )
+        .expect("valid");
+        let fallbacks = IntCounterVec::new(
+            Opts::new(
+                "voxasr_isolator_fallbacks_total",
+                "Isolated streams that fell back to the client's audio, by cause: bound (2 s behind), step_error, thread_lost or no_row",
+            ),
+            &["cause"],
+        )
+        .expect("valid");
         for c in [
             Box::new(streams.clone()) as Box<dyn prometheus::core::Collector>,
             Box::new(sessions.clone()),
@@ -243,6 +267,9 @@ impl Metrics {
             Box::new(state_rows.clone()),
             Box::new(precision.clone()),
             Box::new(backend.clone()),
+            Box::new(isolated.clone()),
+            Box::new(isolator_seconds.clone()),
+            Box::new(fallbacks.clone()),
         ] {
             registry.register(c).expect("names are unique");
         }
@@ -273,6 +300,9 @@ impl Metrics {
             state_rows,
             precision,
             backend,
+            isolated,
+            isolator_seconds,
+            fallbacks,
             last_saturated: Mutex::new(0),
         }
     }
@@ -389,6 +419,13 @@ impl Metrics {
                 .observe(lag.as_secs_f64());
         }
         self.failures.inc_by(report.failures.len() as u64);
+        self.isolated.set(report.isolated as i64);
+        if let Some(took) = report.isolator {
+            self.isolator_seconds.observe(took.as_secs_f64());
+        }
+        for cause in &report.fallbacks {
+            self.fallbacks.with_label_values(&[cause.name()]).inc();
+        }
         let mut last = self
             .last_saturated
             .lock()

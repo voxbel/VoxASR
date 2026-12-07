@@ -55,6 +55,7 @@ fn options(dir: &std::path::Path) -> Options {
         calibration_audio: None,
         max_file_bytes: 25 << 20,
         language: None,
+        isolator: Default::default(),
         turns: Default::default(),
     }
 }

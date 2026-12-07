@@ -51,6 +51,7 @@ async fn server_idle(idle_timeout: Duration) -> (Server, tempfile::TempDir) {
         calibration_audio: None,
         max_file_bytes: 25 << 20,
         language: None,
+        isolator: Default::default(),
         turns: Default::default(),
     })
     .await

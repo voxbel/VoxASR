@@ -14,7 +14,8 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::Response;
 use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use voxasr_server::{
-    Device, FakeDevice, Floors, Holds, Options, Scorer, Server, Source, TurnOptions, Vad,
+    Device, FakeDevice, FakeIsolator, Floors, Holds, Options, Scorer, Server, Source, TurnOptions,
+    Vad,
 };
 
 type Ws = WebSocketStream<TcpStream>;
@@ -55,6 +56,7 @@ fn options(dir: &std::path::Path) -> Options {
         calibration_audio: None,
         max_file_bytes: 25 << 20,
         language: None,
+        isolator: Default::default(),
         turns: TurnOptions {
             pause: Duration::from_millis(160),
             rescore: Duration::from_millis(320),
@@ -1121,4 +1123,237 @@ async fn a_connect_refused_for_want_of_room_is_counted_full_once() {
         raw.contains(r#"voxasr_refused_connects_total{reason="full"} 1"#),
         "{raw}"
     );
+}
+
+/// `/metrics`' text.
+async fn metrics_text(addr: SocketAddr) -> String {
+    let mut tcp = TcpStream::connect(addr).await.unwrap();
+    tokio::io::AsyncWriteExt::write_all(
+        &mut tcp,
+        b"GET /metrics HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+    )
+    .await
+    .unwrap();
+    let mut raw = String::new();
+    tokio::io::AsyncReadExt::read_to_string(&mut tcp, &mut raw)
+        .await
+        .unwrap();
+    raw
+}
+
+/// The isolator for `streams` streams beside the fake backend, `fake` in place of the cuda one, its weights a
+/// small file in `dir`, outside the package's, with a pin of its own.
+fn isolating(o: &mut Options, dir: &std::path::Path, streams: usize, fake: FakeIsolator) {
+    use sha2::Digest;
+    let weights = dir.join("weights.safetensors");
+    std::fs::write(&weights, b"the isolator's weights").unwrap();
+    o.isolator.streams = streams;
+    o.isolator.pin.bytes = std::fs::metadata(&weights).unwrap().len();
+    o.isolator.pin.sha256 = sha2::Sha256::digest(std::fs::read(&weights).unwrap())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    o.isolator.weights = Some(weights);
+    let Device::Fake(device) = &mut o.device else {
+        panic!("the fake backend")
+    };
+    device.isolator = fake;
+}
+
+async fn start_isolating(streams: usize, fake: FakeIsolator) -> (Server, [tempfile::TempDir; 2]) {
+    let (dir, weights) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    voxasr_server::fake::write_package(dir.path()).unwrap();
+    let mut o = options(dir.path());
+    isolating(&mut o, weights.path(), streams, fake);
+    (Server::start(o).await.unwrap(), [dir, weights])
+}
+
+/// The 400 for a bad parameter, its body.
+async fn refused_400(addr: SocketAddr, query: &str) -> String {
+    match connect(addr, query).await {
+        Err(WsError::Http(r)) => {
+            assert_eq!(r.status(), 400, "{query}");
+            String::from_utf8(r.body().clone().unwrap_or_default()).unwrap()
+        }
+        other => panic!("{query}: {:?}", other.map(|_| ())),
+    }
+}
+
+/// With no isolator, `isolate=true` is a bad parameter naming the flag, counted `bad_request`; nothing about the
+/// isolator is read at start, not even a weights file that is not there.
+#[tokio::test(flavor = "multi_thread")]
+async fn isolate_true_without_an_isolator_is_a_bad_parameter_naming_the_flag() {
+    let (server, _dir) = start(|o| {
+        o.isolator.weights = Some("/nonexistent/isolator.safetensors".into());
+    })
+    .await;
+    let body = refused_400(server.addr(), &format!("{BASE}&isolate=true")).await;
+    assert!(body.contains("--isolator-streams"), "{body}");
+    let raw = metrics_text(server.addr()).await;
+    assert!(
+        raw.contains(r#"voxasr_refused_connects_total{reason="bad_request"} 1"#),
+        "{raw}"
+    );
+    let (_ws, response) = connect(server.addr(), &format!("{BASE}&isolate=false"))
+        .await
+        .unwrap();
+    assert!(!response.headers().contains_key("voxasr-isolate"));
+}
+
+/// An isolated stream's 101 carries `voxasr-isolate: on`, and its detector hears the isolator's audio: here
+/// silence, so the pause runs from the end of the tokens, where a stream that is not isolated hears the quiet
+/// tone as speech and carries no header.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_isolated_streams_detector_hears_the_isolator_and_its_upgrade_says_so() {
+    let silent = FakeIsolator {
+        scale: 0.0,
+        ..Default::default()
+    };
+    let (server, _dir) = start_isolating(2, silent).await;
+    for (isolate, from) in [(true, 1.0), (false, 3.0)] {
+        let query = format!("{BASE}&eot_timeout_ms=1000&isolate={isolate}");
+        let (mut ws, response) = connect(server.addr(), &query).await.unwrap();
+        assert_eq!(
+            response
+                .headers()
+                .get("voxasr-isolate")
+                .map(|v| v.to_str().unwrap()),
+            isolate.then_some("on"),
+            "{query}"
+        );
+        let mut got = Vec::new();
+        stream(
+            &mut ws,
+            &tones(&[(0.3, 1000), (0.001, 2000), (0.0, 1600)]),
+            &mut got,
+        )
+        .await;
+        let ctx = format!("{query}: {got:#?}");
+        let ends: Vec<&Value> = got.iter().filter(|v| event(v) == "EndOfTurn").collect();
+        assert_eq!(ends.len(), 1, "{ctx}");
+        let at = ends[0]["audio_window_end"].as_f64().unwrap();
+        assert!(
+            (from + 0.9..from + 1.7).contains(&at),
+            "the timeout 1 s into what the detector hears as silence from {from} s: {at} {ctx}"
+        );
+        drop(ws);
+    }
+}
+
+/// Past the isolator's streams `isolate=true` is refused for room, counted `isolator_full`; a stream that is not
+/// isolated still comes in, and the gauge counts the isolated one.
+#[tokio::test(flavor = "multi_thread")]
+async fn past_the_isolators_streams_isolate_true_is_refused_for_room() {
+    let (server, _dir) = start_isolating(1, FakeIsolator::default()).await;
+    let (_held, _) = connect(server.addr(), &format!("{BASE}&isolate=true"))
+        .await
+        .unwrap();
+    let err = connect(server.addr(), &format!("{BASE}&isolate=true"))
+        .await
+        .expect_err("refused");
+    let WsError::Http(response) = err else {
+        panic!("{err}")
+    };
+    assert_eq!(response.status(), 503);
+    let (_plain, _) = connect(server.addr(), BASE).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let raw = metrics_text(server.addr()).await;
+    assert!(
+        raw.contains(r#"voxasr_refused_connects_total{reason="isolator_full"} 1"#),
+        "{raw}"
+    );
+    assert!(raw.contains("voxasr_isolated_streams 1\n"), "{raw}");
+    assert!(raw.contains("voxasr_isolator_step_seconds_count"), "{raw}");
+}
+
+/// A stream ending at the isolator's streams leaves its row to the next: that stream's 101 carries the header and
+/// no stream falls back for want of a row.
+#[tokio::test(flavor = "multi_thread")]
+async fn at_the_isolators_streams_an_ended_streams_row_takes_the_next() {
+    let (server, _dir) = start_isolating(1, FakeIsolator::default()).await;
+    let query = format!("{BASE}&isolate=true");
+    let (mut first, _) = connect(server.addr(), &query).await.unwrap();
+    let mut got = Vec::new();
+    stream(&mut first, &audio(&[(true, 300)]), &mut got).await;
+    text(&mut first, r#"{"type":"CloseStream"}"#).await;
+    until_close(&mut first, &mut got).await;
+    // The count falls when the engine reaps the stream, a tick or two after its close.
+    let mut tries = 0;
+    let (mut next, response) = loop {
+        match connect(server.addr(), &query).await {
+            Ok(admitted) => break admitted,
+            Err(WsError::Http(r)) if r.status() == 503 && tries < 50 => {
+                tries += 1;
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            Err(e) => panic!("{e}"),
+        }
+    };
+    assert_eq!(response.headers()["voxasr-isolate"], "on");
+    let mut got = Vec::new();
+    stream(&mut next, &audio(&[(true, 600), (false, 200)]), &mut got).await;
+    let raw = metrics_text(server.addr()).await;
+    assert!(!raw.contains("voxasr_isolator_fallbacks_total"), "{raw}");
+    assert!(raw.contains("voxasr_isolated_streams 1\n"), "{raw}");
+}
+
+/// An isolator whose thread ends: its stream falls back to the client's audio and carries on, the fall back is
+/// counted with its cause, the isolated count is 0, and the next `isolate=true` is a bad parameter.
+#[tokio::test(flavor = "multi_thread")]
+async fn after_the_isolators_thread_ends_isolate_true_is_a_bad_parameter() {
+    let ending = FakeIsolator {
+        end_at: Some(5),
+        ..Default::default()
+    };
+    let (server, _dir) = start_isolating(2, ending).await;
+    let (mut ws, response) = connect(server.addr(), &format!("{BASE}&isolate=true"))
+        .await
+        .unwrap();
+    assert_eq!(response.headers()["voxasr-isolate"], "on");
+    let mut got = Vec::new();
+    stream(&mut ws, &audio(&[(true, 600), (false, 400)]), &mut got).await;
+    assert!(
+        got.iter().any(|v| event(v) == "StartOfTurn"),
+        "the stream carries on with the client's audio: {got:#?}"
+    );
+    let body = refused_400(server.addr(), &format!("{BASE}&isolate=true")).await;
+    assert!(body.contains("--isolator-streams"), "{body}");
+    let raw = metrics_text(server.addr()).await;
+    assert!(
+        raw.contains(r#"voxasr_isolator_fallbacks_total{cause="thread_lost"} 1"#),
+        "{raw}"
+    );
+    assert!(raw.contains("voxasr_isolated_streams 0\n"), "{raw}");
+    assert!(
+        raw.contains(r#"voxasr_refused_connects_total{reason="bad_request"} 1"#),
+        "{raw}"
+    );
+}
+
+/// A start whose isolator time at its streams, with the host's fixed part, does not fit the tick is refused,
+/// naming the most that fit; with the tick rule off as well.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_start_whose_isolator_does_not_fit_the_tick_is_refused_naming_the_most_that_fit() {
+    // 1 ms a stream and the host's 0.32 ms: 19 fit a 20 ms tick.
+    let slow = FakeIsolator {
+        stream_cost: Duration::from_millis(1),
+        ..Default::default()
+    };
+    for tick_rule in [true, false] {
+        let (dir, weights) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        voxasr_server::fake::write_package(dir.path()).unwrap();
+        let mut o = options(dir.path());
+        o.tick_rule = tick_rule;
+        isolating(&mut o, weights.path(), 20, slow.clone());
+        let err = Server::start(o).await.err().expect("refused").to_string();
+        assert!(
+            err.starts_with("the isolator: --isolator-streams 20:")
+                && err.ends_with("at most 19 fit"),
+            "{tick_rule}: {err}"
+        );
+        let mut o = options(dir.path());
+        o.tick_rule = tick_rule;
+        isolating(&mut o, weights.path(), 19, slow.clone());
+        Server::start(o).await.unwrap().drain().await;
+    }
 }

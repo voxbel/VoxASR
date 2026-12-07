@@ -168,3 +168,25 @@ fn the_start_line_names_every_field() {
         );
     }
 }
+
+#[test]
+fn the_isolators_curve_is_timed_at_one_each_doubling_from_8_and_its_cap() {
+    assert_eq!(isolator_counts(1), vec![1]);
+    assert_eq!(isolator_counts(8), vec![1, 8]);
+    assert_eq!(isolator_counts(9), vec![1, 8, 9]);
+    assert_eq!(isolator_counts(64), vec![1, 8, 16, 32, 64]);
+    assert_eq!(isolator_counts(72), vec![1, 8, 16, 32, 64, 72]);
+}
+
+#[test]
+fn the_most_isolated_streams_are_those_whose_time_with_a_fits_the_tick() {
+    // 1 ms a stream: with a of 2 ms, 18 fit a 20 ms tick and 19 do not.
+    let curve = Curve {
+        top: 64,
+        points: vec![(1, ms(1.0)), (64, ms(64.0))],
+    };
+    assert_eq!(isolator_most(&curve, ms(2.0), ms(20.0)), 18);
+    assert_eq!(isolator_most(&curve, ms(2.0), ms(2.5)), 0);
+    // Never past the curve's top, however long the tick.
+    assert_eq!(isolator_most(&curve, ms(2.0), ms(1000.0)), 64);
+}

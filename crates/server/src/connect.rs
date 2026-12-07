@@ -35,6 +35,7 @@ impl Refused {
             Self::Admission(Refusal::Full) => "full",
             Self::Admission(Refusal::GroupFull { .. }) => "group_full",
             Self::Admission(Refusal::Tick { .. }) => "tick",
+            Self::Admission(Refusal::IsolatorFull) => "isolator_full",
             Self::Admission(Refusal::NoLookahead { .. } | Refusal::Stopped) => "unavailable",
         }
     }
@@ -112,6 +113,8 @@ pub(crate) struct Ask {
     pub(crate) word_hold: bool,
     /// The stream's language prompt; None takes the server's.
     pub(crate) prompt: Option<u32>,
+    /// Flux's `isolate=true`: the isolator cleans the stream's audio.
+    pub(crate) isolate: bool,
 }
 
 /// Admission's second part: the engine admits the stream, which comes back
@@ -164,7 +167,7 @@ pub(crate) async fn retried<T>(mut open: impl FnMut() -> Result<T, Refusal>) -> 
 fn for_room(e: &Refusal) -> bool {
     matches!(
         e,
-        Refusal::Full | Refusal::GroupFull { .. } | Refusal::Tick { .. }
+        Refusal::Full | Refusal::GroupFull { .. } | Refusal::Tick { .. } | Refusal::IsolatorFull
     )
 }
 
@@ -177,7 +180,7 @@ fn open(serving: &Serving, lookahead: &Lookahead, ask: Ask) -> Result<engine::Se
         endpointing_ms: ask.endpointing_ms.map(|ms| ms.max(lookahead.floor_ms)),
         background: ask.background,
         turn_audio: ask.turn_audio,
-        isolate: false,
+        isolate: ask.isolate,
         word_hold_windows: if ask.word_hold {
             lookahead.word_hold_windows
         } else {

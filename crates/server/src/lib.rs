@@ -13,6 +13,7 @@ mod file;
 pub mod floors;
 mod flux;
 pub mod hub;
+pub mod isolator;
 mod metrics;
 mod openai;
 mod pending;
@@ -69,6 +70,8 @@ pub enum Error {
     Release(String),
     #[error("calibrating: {0}")]
     Calibration(String),
+    #[error("the isolator: {0}")]
+    Isolator(String),
     #[error("{0}")]
     Options(String),
     /// A stop before ready ended start-up at a point between its stages.
@@ -107,6 +110,62 @@ pub struct FakeDevice {
     pub built: Option<fake::Warming>,
     /// The tokens it writes, in place of the model's default script.
     pub script: Option<voxasr_engine::fake::Script>,
+    /// The isolator beside it, in place of the cuda one.
+    pub isolator: FakeIsolator,
+}
+
+/// The engine's `Delay` isolator, on the weights' checked file, for tests: the client's audio times `scale`,
+/// `delay` samples behind, `pace` samples a stream a tick; its curve `step_cost` and `stream_cost` a stream.
+#[cfg(feature = "fake")]
+#[derive(Debug, Clone, PartialEq)]
+pub struct FakeIsolator {
+    pub delay: usize,
+    pub pace: usize,
+    pub scale: f32,
+    /// Fails that step, counting from 1.
+    pub fail_at: Option<usize>,
+    /// Ends its thread at that step.
+    pub end_at: Option<usize>,
+    pub step_cost: Duration,
+    pub stream_cost: Duration,
+}
+
+#[cfg(feature = "fake")]
+impl Default for FakeIsolator {
+    fn default() -> Self {
+        Self {
+            delay: 0,
+            pace: 320,
+            scale: 1.0,
+            fail_at: None,
+            end_at: None,
+            step_cost: Duration::ZERO,
+            stream_cost: Duration::ZERO,
+        }
+    }
+}
+
+#[cfg(feature = "fake")]
+impl FakeIsolator {
+    fn isolator(&self, streams: usize) -> voxasr_engine::isolate::Delay {
+        let mut d = voxasr_engine::isolate::Delay::new(self.delay, streams)
+            .paced(self.pace)
+            .scaled(self.scale);
+        if let Some(step) = self.fail_at {
+            d = d.failing_at(step);
+        }
+        if let Some(step) = self.end_at {
+            d = d.ending_at(step);
+        }
+        d
+    }
+
+    fn curve(&self, counts: &[usize]) -> Vec<Duration> {
+        counts
+            .iter()
+            .map(|&n| self.step_cost + self.stream_cost * n as u32)
+            .collect()
+    }
 }
 
 #[cfg(feature = "fake")]
@@ -121,6 +180,7 @@ impl Default for FakeDevice {
             fit: 64,
             built: None,
             script: None,
+            isolator: FakeIsolator::default(),
         }
     }
 }
@@ -503,6 +563,8 @@ pub struct Options {
     /// matched as `voxasr_engine::prompts::Prompts::id` matches; None for the
     /// release's default. Refused on a release without language prompts.
     pub language: Option<String>,
+    /// `/v2/listen?isolate=true`'s isolator.
+    pub isolator: isolator::IsolatorOptions,
 }
 
 /// `/v2/listen`'s turns.
@@ -1262,7 +1324,8 @@ async fn startup(
     let t0 = Instant::now();
     // The cache is written by a fetch and by the cuda backend's kernel compiles.
     let writes_cache = matches!(options.model, Source::Url(_) | Source::Release(_))
-        || matches!(chosen, Chosen::Cuda { .. });
+        || matches!(chosen, Chosen::Cuda { .. })
+        || (options.isolator.streams > 0 && options.isolator.weights.is_none());
     let lock = match writes_cache {
         true => {
             let (cache, timeout) = (options.cache.clone(), options.cache_lock_timeout);
@@ -1409,6 +1472,21 @@ async fn startup(
         model: loaded.name.clone(),
     };
     let prompts = loaded.model.prompt.clone().map(Arc::new);
+    if options.isolator.streams > 0 {
+        let (isolator, cache, at) = (
+            options.isolator.clone(),
+            options.cache.clone(),
+            stopping.clone(),
+        );
+        Stage::Fetch.set(&at.stage);
+        let path = tokio::task::spawn_blocking(move || {
+            isolator::weights(&isolator, &cache, hub::Hub::from_env, &at.stop)
+        })
+        .await
+        .map_err(|e| Error::Isolator(format!("the weights: {e}")))??;
+        going_on(&stopping.stop)?;
+        options.isolator.weights = Some(path);
+    }
     Stage::Engine.set(&stopping.stage);
     let (handle, sizing, engine) = spawn_engine(
         &options,
@@ -2237,6 +2315,12 @@ async fn spawn_engine(
                 Ok(t) => t,
                 Err(e) => return drop(tx.send(Err(e))),
             };
+            let isolating = match going_on(&stopping)
+                .and_then(|()| start_isolator(&options, &chosen, &metrics))
+            {
+                Ok(i) => i,
+                Err(e) => return drop(tx.send(Err(e))),
+            };
             if let Err(e) = going_on(&stopping) {
                 return drop(tx.send(Err(e)));
             }
@@ -2290,7 +2374,7 @@ async fn spawn_engine(
                                 (None, Some(CudaBound::Tops)) => (streams, Bound::Tops),
                                 (None, _) => (streams, Bound::Memory),
                             };
-                            run(config, b, built, turns, &at, tx)
+                            run(config, b, built, turns, isolating, &at, tx)
                         }
                         Err(e) => drop(tx.send(Err(cuda_startup_error(e, given)))),
                     }
@@ -2318,7 +2402,15 @@ async fn spawn_engine(
                         });
                     match served {
                         Ok(b) if stopping.load(Ordering::SeqCst) => dropped(b, tx),
-                        Ok(b) => run(config, FakeServed(b, device.clone()), built, turns, &at, tx),
+                        Ok(b) => run(
+                            config,
+                            FakeServed(b, device.clone()),
+                            built,
+                            turns,
+                            isolating,
+                            &at,
+                            tx,
+                        ),
                         Err(e) => drop(tx.send(Err(e.into()))),
                     }
                 }
@@ -2341,6 +2433,75 @@ async fn spawn_engine(
     }
 }
 
+/// The isolator, opened, warmed and its curve timed.
+struct Isolating {
+    isolator: Box<dyn voxasr_engine::isolate::Isolate>,
+    curve: Curve,
+}
+
+/// The isolator on the backend's card, warmed, and its time a tick timed at isolated counts up to
+/// `--isolator-streams`, before the backend sizes itself on the card's memory left; none at 0. A count whose time
+/// with the host's fixed part does not fit the tick is refused, naming the most that fit.
+/// `options.isolator.weights` is the checked file by now.
+fn start_isolator(
+    options: &Options,
+    chosen: &Chosen,
+    metrics: &Metrics,
+) -> Result<Option<Isolating>, Error> {
+    let n = options.isolator.streams;
+    let Some(weights) = options.isolator.weights.as_deref().filter(|_| n > 0) else {
+        return Ok(None);
+    };
+    let t0 = Instant::now();
+    let counts = sizing::isolator_counts(n);
+    let failed = |e: String| Error::Isolator(e);
+    let (isolator, warmed, times): (Box<dyn voxasr_engine::isolate::Isolate>, _, _) = match chosen {
+        Chosen::Cuda { device, .. } => {
+            use voxasr_backend_cuda::isolator::{batch, isolate};
+            use voxasr_engine::isolate::Isolate;
+            let ctx = turn_context(*device)?;
+            let mut iso = isolate::Isolator::open(weights, &ctx, isolate::options(), n)
+                .map_err(|e| failed(e.to_string()))?;
+            let mut sizes: Vec<usize> = (1..=n).map(|k| batch::bucket(k, n)).collect();
+            sizes.dedup();
+            iso.warm(&sizes).map_err(failed)?;
+            let warmed = t0.elapsed();
+            let times = iso.curve(&counts).map_err(|e| failed(e.to_string()))?;
+            (Box::new(iso), warmed, times)
+        }
+        #[cfg(feature = "fake")]
+        Chosen::Fake(device) => (
+            Box::new(device.isolator.isolator(n)),
+            t0.elapsed(),
+            device.isolator.curve(&counts),
+        ),
+    };
+    let curve = Curve {
+        top: n,
+        points: counts.into_iter().zip(times).collect(),
+    };
+    let most = sizing::isolator_most(&curve, sizing::A, options.tick);
+    let ms = |d: Duration| d.as_secs_f64() * 1e3;
+    if most < n {
+        return Err(failed(format!(
+            "--isolator-streams {n}: its time a tick at {n} streams, {:.2} ms, and the host's {:.2} ms do not fit the {} ms tick; at most {most} fit",
+            ms(curve.time(n)),
+            ms(sizing::A),
+            ms(options.tick),
+        )));
+    }
+    metrics.startup("isolator", t0.elapsed());
+    tracing::info!(
+        streams = n,
+        warm_s = warmed.as_secs_f64(),
+        top_ms = ms(curve.time(n)),
+        curve = ?curve.points,
+        seconds = t0.elapsed().as_secs_f64(),
+        "isolator ready"
+    );
+    Ok(Some(Isolating { isolator, curve }))
+}
+
 /// A backend built once start-up was stopped, dropped, and the stop sent.
 fn dropped<B>(backend: B, started: oneshot::Sender<Result<(Handle, Sizing), Error>>) {
     drop(backend);
@@ -2356,6 +2517,7 @@ fn size<B: Served>(
     config: &Config,
     backend: &mut B,
     built: (usize, Bound),
+    isolator: Option<&Curve>,
     options: &Options,
     stopping: &AtomicBool,
 ) -> Result<Sizing, Error> {
@@ -2378,7 +2540,8 @@ fn size<B: Served>(
         let points = rows.into_iter().zip(times).collect();
         curves.push((group.lookahead_ms, Curve { top, points }));
     }
-    let rule = Rule::new(options.cores, curves);
+    let mut rule = Rule::new(options.cores, curves);
+    rule.isolator = isolator.cloned();
     let (streams, bound) = match built.1 {
         Bound::MaxStreams => built,
         _ => sizing::slots(built, &rule.budget(tick), &spec, config.features.hop_length),
@@ -2621,6 +2784,7 @@ fn run<B: Served>(
     mut backend: B,
     built: (usize, Bound),
     turns: Turns,
+    isolating: Option<Isolating>,
     at: &Loop,
     started: oneshot::Sender<Result<(Handle, Sizing), Error>>,
 ) {
@@ -2641,7 +2805,8 @@ fn run<B: Served>(
         return dropped(backend, started);
     }
     let t0 = Instant::now();
-    let sizing = match size(&config, &mut backend, built, options, stopping) {
+    let curve = isolating.as_ref().map(|i| &i.curve);
+    let sizing = match size(&config, &mut backend, built, curve, options, stopping) {
         Ok(s) => s,
         Err(Error::Stopped) => return dropped(backend, started),
         Err(e) => return drop(started.send(Err(e))),
@@ -2650,6 +2815,9 @@ fn run<B: Served>(
     tracing::info!(sizing = %sizing, "streams from the card");
     config.max_streams = sizing.streams;
     config.budget = sizing.rule.as_ref().map(|r| r.budget(options.tick));
+    if isolating.is_some() {
+        config.isolator_streams = Some(options.isolator.streams);
+    }
     let (mut engine, handle) = match Engine::new(config, backend, Arc::new(SystemClock)) {
         Ok(e) => e,
         Err(e) => return drop(started.send(Err(e.into()))),
@@ -2679,6 +2847,9 @@ fn run<B: Served>(
     engine.set_scorer(scorer);
     if let Some(v) = vad {
         engine.set_vad(v);
+    }
+    if let Some(i) = isolating {
+        engine.set_isolator(i.isolator);
     }
     engine.set_gate(options.turns.gate);
     let period = options.tick;

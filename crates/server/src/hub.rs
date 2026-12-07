@@ -164,6 +164,54 @@ struct Lfs {
     sha256: String,
 }
 
+/// One file of a repository at a commit, with its size and SHA-256.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pinned {
+    pub owner: String,
+    pub name: String,
+    pub commit: String,
+    pub file: String,
+    pub bytes: u64,
+    pub sha256: String,
+}
+
+impl Pinned {
+    fn repo(&self) -> Repo {
+        Repo {
+            owner: self.owner.clone(),
+            name: self.name.clone(),
+            revision: Some(self.commit.clone()),
+        }
+    }
+
+    fn listed(&self) -> Listed {
+        Listed {
+            bytes: self.bytes,
+            blob: String::new(),
+            lfs: Some(self.sha256.clone()),
+        }
+    }
+
+    /// `path` checked against the pin: its size, then its SHA-256.
+    pub fn check(&self, path: &Path, stop: &AtomicBool) -> Result<(), Error> {
+        let fail = |why: String| Error::Release(format!("{}: {why}", path.display()));
+        let mut f = std::fs::File::open(path).map_err(io(path))?;
+        let bytes = f.metadata().map_err(io(path))?.len();
+        if bytes != self.bytes {
+            return Err(fail(format!(
+                "{bytes} bytes, and {} at {} has {}",
+                self.file,
+                self.repo(),
+                self.bytes
+            )));
+        }
+        let mut hash = Hashes::new(bytes);
+        hash.feed_from(&mut f, bytes, stop).map_err(io(path))?;
+        hash.check(&self.listed())
+            .map_err(|why| fail(format!("{why}, for {} at {}", self.file, self.repo())))
+    }
+}
+
 pub struct Hub {
     agent: ureq::Agent,
     endpoint: String,
@@ -289,6 +337,33 @@ impl Hub {
             publish(&ref_file, commit.as_bytes())?;
         }
         Ok(Fetched { dir, record })
+    }
+
+    /// `pinned`'s file at `<cache>/models/<owner>/<name>/<commit>/<file>`: fetched unless a copy there checks
+    /// against the pin, under the repository's lock.
+    pub fn fetch_pinned(
+        &self,
+        pinned: &Pinned,
+        cache: &Path,
+        stop: &AtomicBool,
+    ) -> Result<PathBuf, Error> {
+        let repo = pinned.repo();
+        let base = cache.join("models").join(&repo.owner).join(&repo.name);
+        let _lock = lock(&base, &repo, stop)?;
+        let dir = base.join(&pinned.commit);
+        let path = dir.join(&pinned.file);
+        let listed = pinned.listed();
+        if path.is_file() && check_whole(&repo, &pinned.file, &path, &listed, stop)?.is_some() {
+            tracing::info!(repository = %repo, file = pinned.file, "the pinned file, from the cache");
+            return Ok(path);
+        }
+        std::fs::create_dir_all(&dir).map_err(io(&dir))?;
+        let url = format!(
+            "{}/{}/{}/resolve/{}/{}",
+            self.endpoint, repo.owner, repo.name, pinned.commit, pinned.file
+        );
+        self.download(&repo, &pinned.file, &url, &path, &listed, stop)?;
+        Ok(path)
     }
 
     fn get(&self, url: &str) -> ureq::RequestBuilder<ureq::typestate::WithoutBody> {

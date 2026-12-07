@@ -57,6 +57,7 @@ fn options(dir: &std::path::Path) -> Options {
         calibration_audio: None,
         max_file_bytes: 25 << 20,
         language: None,
+        isolator: Default::default(),
         turns: Default::default(),
     }
 }
@@ -3392,4 +3393,69 @@ async fn a_deepgram_segment_final_reports_none_and_its_utterances_final_the_tag_
         "{finals:?}"
     );
     server.drain().await;
+}
+
+/// At `--isolator-streams 0` the start asks Hugging Face for nothing. Above 0 it asks for the pinned weights, and a
+/// hub without them refuses the start, naming the repository, its commit and the file.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_binary_asks_for_the_isolators_weights_only_with_isolator_streams() {
+    let dir = tempfile::tempdir().unwrap();
+    let hub = release_hub(dir.path(), None).await;
+    let package = dir.path().join("package");
+    std::fs::create_dir(&package).unwrap();
+    voxasr_server::fake::write_package(&package).unwrap();
+    let cache = dir.path().join("cache");
+    let endpoint = std::path::PathBuf::from(&hub.endpoint);
+    let envs = [
+        ("SSL_CERT_FILE", hub.cert_pem.as_path()),
+        ("HF_ENDPOINT", endpoint.as_path()),
+    ];
+    let args = [
+        std::ffi::OsStr::new("--model"),
+        package.as_os_str(),
+        std::ffi::OsStr::new("--cache"),
+        cache.as_os_str(),
+        std::ffi::OsStr::new("--isolator-streams"),
+        std::ffi::OsStr::new("0"),
+    ];
+    let (child, _) = spawn_binary(&args, &envs).await;
+    terminate(child).await;
+    assert!(hub.seen().is_empty(), "{:?}", hub.seen());
+
+    let pin = voxasr_server::isolator::pin();
+    let out = tokio::time::timeout(
+        Duration::from_secs(30),
+        tokio::process::Command::new(env!("CARGO_BIN_EXE_voxasr"))
+            .args([
+                "serve",
+                "--fake",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "0",
+                "--grpc-port",
+                "0",
+                "--isolator-streams",
+                "1",
+            ])
+            .args(&args[..4])
+            .envs(envs)
+            .output(),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{stderr}");
+    let named = format!("inworld/voice-isolator@{} {}", pin.commit, pin.file);
+    assert!(stderr.contains(&named), "{stderr}");
+    let asked = format!(
+        "/inworld/voice-isolator/resolve/{}/{}",
+        pin.commit, pin.file
+    );
+    assert!(
+        hub.seen().iter().any(|r| r.path == asked),
+        "{:?}",
+        hub.seen()
+    );
 }

@@ -14,7 +14,8 @@ item: `id`, `smart_turn` (Smart Turn's probability of a shift) and `silero` (Sil
 frame before the decision point, at most the last 5 s of them, oldest first).
 
 `score` reports, at each point: the items, shifts and holds; the AUC of shifts against holds, ties counted half,
-with a 95% interval from draws of the rows, for Smart Turn, the time since the turn's start, and a logistic
+with a 95% interval from draws of the rows, for Smart Turn, the time since the turn's start (a longer turn scoring
+as a shift; under 0.5, shorter turns are the shifts), and a logistic
 regression on Silero's mean probability over the last 0.5 s and 5 s, fitted on other rows (folds by row); and
 Smart Turn's balanced accuracy at a threshold chosen on other rows, beside its balanced accuracy at 0.7.
 """

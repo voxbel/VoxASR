@@ -176,6 +176,52 @@ class Regression(unittest.TestCase):
         self.assertEqual(A.silero_features([1.0, 0.0]), [0.5, 0.5])
         self.assertEqual(A.silero_features([]), [0.0, 0.0])
 
+    def test_half_a_second_is_15_frames_and_five_seconds_156(self):
+        short, long = A.silero_features([0.0] * 200 + [1.0] * 15)
+        self.assertEqual(short, 1.0, "the last 0.5 s is 15 frames of 32 ms")
+        self.assertAlmostEqual(long, 15 / 156)
+
+
+class Point(unittest.TestCase):
+    """One decision point's report: each figure from the right scores, the right direction and the right rows."""
+
+    def items_and_probs(self):
+        its, probs = [], {}
+        for k in range(6):
+            # a shift heard over a 2 s turn, a hold over 0.5 s; Smart Turn between 0.5 and 0.7 on both
+            for label, at, st, sil in (("shift", 2000, 0.6, 0.1), ("hold", 500, 0.4, 0.9)):
+                i = A.Item(f"r{k}/0/{label}", f"r{k}", 0, label, 0, at)
+                its.append(i)
+                probs[i.id] = {"id": i.id, "smart_turn": st, "silero": [sil] * 200}
+        return its, probs
+
+    def test_a_longer_turn_scores_as_a_shift(self):
+        its, probs = self.items_and_probs()
+        self.assertEqual(A.point(its, probs, 20, 1, 3)["since_start"]["auc"], 1.0)
+
+    def test_the_default_threshold_is_0_7(self):
+        its, probs = self.items_and_probs()
+        cal = A.point(its, probs, 20, 1, 3)["calibration"]
+        self.assertEqual(cal["balanced_accuracy_at_0_7"], 0.5, "0.6 and 0.4 are both under 0.7")
+        self.assertEqual(cal["held_out_balanced_accuracy"], 1.0)
+
+    def test_the_regression_is_fitted_on_other_rows_only(self):
+        its, probs = self.items_and_probs()
+        sizes = []
+        fit = A.fit
+
+        def spy(xs, ys, *a, **k):
+            sizes.append(len(xs))
+            return fit(xs, ys, *a, **k)
+
+        A.fit = spy
+        try:
+            got = A.point(its, probs, 20, 1, 3)
+        finally:
+            A.fit = fit
+        self.assertEqual(sizes, [8, 8, 8], "3 folds of 2 rows: each fit on the other 4 rows' 8 items")
+        self.assertEqual(got["silero"]["auc"], 1.0)
+
 
 class Calibration(unittest.TestCase):
     def test_balanced_accuracy_is_the_mean_of_the_two_recalls(self):
@@ -241,6 +287,10 @@ class Script(unittest.TestCase):
                 self.run_main("score", "--items", str(tmp / "items.jsonl"), "--probs", str(tmp / "probs.jsonl"))
             (tmp / "probs.jsonl").write_text("")
             with self.assertRaisesRegex(ValueError, "r/0/0"):
+                self.run_main("score", "--items", str(tmp / "items.jsonl"), "--probs", str(tmp / "probs.jsonl"))
+            line = json.dumps({"id": "r/0/0", "smart_turn": 0.5, "silero": []}) + "\n"
+            (tmp / "probs.jsonl").write_text(line * 2)
+            with self.assertRaisesRegex(ValueError, "r/0/0: twice"):
                 self.run_main("score", "--items", str(tmp / "items.jsonl"), "--probs", str(tmp / "probs.jsonl"))
 
     def test_the_script_starts_under_python_minus_i(self):

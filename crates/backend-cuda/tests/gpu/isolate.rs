@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use cudarc::driver::CudaContext;
 use voxasr_backend_cuda::isolator::batch::bucket;
-use voxasr_backend_cuda::isolator::isolate::{DELAY16, Isolator, options};
+use voxasr_backend_cuda::isolator::isolate::{self, DELAY16, Isolator, options};
 use voxasr_backend_cuda::isolator::model::{Batch, Model, TICK16};
 use voxasr_backend_cuda::isolator::run::Dev;
 use voxasr_backend_cuda::isolator::weights::{Checkpoint, Weights};
@@ -279,7 +279,8 @@ fn the_curve_times_each_count_in_a_crossfade_and_leaves_every_row_free() {
 }
 
 /// A context with cudarc's event tracking on, as a fresh one has, would record events into the isolator's graph
-/// captures and invalidate them: the isolator refuses it at open, before any capture, and opens on one without.
+/// captures and invalidate them: the isolator refuses it at open, before any capture, and opens on the context
+/// `isolate::context` makes for it.
 #[test]
 fn an_isolator_on_a_context_that_tracks_events_is_refused_at_open() {
     let tracking = CudaContext::new(0).unwrap();
@@ -289,7 +290,7 @@ fn an_isolator_on_a_context_that_tracks_events_is_refused_at_open() {
         .expect("refused at open")
         .to_string();
     assert!(err.contains("event tracking"), "{err}");
-    let (ctx, _stream) = device();
+    let ctx = isolate::context(0).unwrap();
     let mut iso = Isolator::open(&checkpoint(), &ctx, options(), 8).unwrap();
     iso.warm(&[1, 8]).unwrap();
 }

@@ -314,7 +314,7 @@ NVIDIA's release at the revision the command below pins, FP8, 160 ms and the ima
 | `smart-turn`, 0.7, the default | 24.8% (22.6% to 26.9%) | 12.3% (10.8% to 13.8%) | 268 (252 to 268) | 852 (748 to 876) | 0.92 (0.77 to 1.10) | 6.9% (5.9% to 8.1%) | 0.25 | 0.89 | 9 |
 | `smart-turn`, 0.9 | 17.3% (15.4% to 19.1%) | 17.7% (16.0% to 19.6%) | 300 (300 to 332) | 1068 (972 to 1176) | 0.61 (0.49 to 0.74) | 5.4% (4.4% to 6.5%) | 0.18 | 0.84 | 11 |
 
-A setting's runs differ by at most one end of turn in a count, or 4 ms in a latency. Each labelled shift runs from the end of speech to the end of its row, 1.5 to 3.5 s, so a `silence` timeout past it misses the shift, and at 5,000 ms every shift is missed. A shorter timeout or a lower threshold trades misses and latency for false ends.
+A setting's runs differ by at most two ends of turn in a count, or 4 ms in a latency. Each labelled shift runs from the end of speech to the end of its row, 1.5 to 3.5 s, so a `silence` timeout past it misses the shift, and at 5,000 ms every shift is missed. A shorter timeout or a lower threshold trades misses and latency for false ends.
 
 ```sh
 pip install -r tools/eot/requirements.txt

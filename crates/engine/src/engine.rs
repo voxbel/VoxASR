@@ -2203,13 +2203,14 @@ impl Isolator {
                 "voxasr-isolator",
                 "the isolator's thread ended: isolated streams hear the client's audio",
                 move |(opened, new, ended): IsolatorJob| {
+                    isolator.end(&ended);
                     let refused: Vec<u64> =
                         opened.into_iter().filter(|&s| !isolator.open(s)).collect();
                     let new: Vec<Chunk> = new
                         .into_iter()
                         .filter(|c| !refused.contains(&c.stream))
                         .collect();
-                    isolator.isolate(&new, &ended).map(|out| (refused, out))
+                    isolator.isolate(&new).map(|out| (refused, out))
                 },
             ),
             ended: Vec::new(),

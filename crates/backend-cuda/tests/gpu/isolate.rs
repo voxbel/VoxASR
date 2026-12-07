@@ -149,6 +149,8 @@ fn serve(
     let mut lag = 0;
     let mut tick = 0;
     while done.iter().any(|d| !d) {
+        iso.end(&ended);
+        ended.clear();
         let mut new = Vec::new();
         for (i, p) in plans.iter().enumerate() {
             if p.join == tick && !open[i] && !done[i] {
@@ -177,8 +179,7 @@ fn serve(
                 handed[i] = end;
             }
         }
-        let out = iso.isolate(&new, &ended).unwrap();
-        ended.clear();
+        let out = iso.isolate(&new).unwrap();
         for c in out {
             released[c.stream as usize].extend(c.samples);
         }
@@ -200,7 +201,7 @@ fn serve(
         }
         tick += 1;
     }
-    iso.isolate(&[], &ended).unwrap();
+    iso.end(&ended);
     assert_eq!(iso.held(), 0);
     (released, lag, iso)
 }
@@ -345,9 +346,12 @@ impl Isolate for Told {
     fn open(&mut self, stream: u64) -> bool {
         self.inner.open(stream)
     }
-    fn isolate(&mut self, new: &[Chunk], ended: &[u64]) -> Result<Vec<Chunk>, String> {
-        self.ended.lock().unwrap().extend_from_slice(ended);
-        self.inner.isolate(new, ended)
+    fn end(&mut self, streams: &[u64]) {
+        self.ended.lock().unwrap().extend_from_slice(streams);
+        self.inner.end(streams);
+    }
+    fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String> {
+        self.inner.isolate(new)
     }
 }
 

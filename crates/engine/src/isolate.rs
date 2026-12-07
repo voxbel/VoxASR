@@ -13,16 +13,20 @@ pub trait Isolate: Send {
     /// tick in flight included.
     fn delay(&self) -> usize;
 
+    /// Frees the rows of `streams`, ended since the last call, and runs no step. A stream it does not hold,
+    /// refused or ended, is ignored. The engine calls it before a job's opens, so a stream opened on the tick
+    /// after another ended can take its row.
+    fn end(&mut self, streams: &[u64]);
+
     /// Takes a row for `stream`, opened since the last call: false when it has none for it, and the
     /// stream's samples then never come.
     fn open(&mut self, stream: u64) -> bool;
 
-    /// One step: each stream's new samples in its order, and the streams ended since the last step, whose
-    /// rows it frees. It answers each stream's released samples, in order: released sample `i` of a stream
-    /// is the isolated copy of the client's sample `i`, so a stream's released count never passes what it
-    /// was given. A stream it does not hold, refused or ended, may be named in `ended` and is ignored
-    /// there. An error is the step's failure, after which no step comes.
-    fn isolate(&mut self, new: &[Chunk], ended: &[u64]) -> Result<Vec<Chunk>, String>;
+    /// One step: each stream's new samples in its order. It answers each stream's released samples, in
+    /// order: released sample `i` of a stream is the isolated copy of the client's sample `i`, so a
+    /// stream's released count never passes what it was given. An error is the step's failure, after which
+    /// no step comes.
+    fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String>;
 
     /// Runs the model once at each batch size, touching no stream, before the server is ready, as
     /// `Vad::warm` does.
@@ -92,6 +96,12 @@ impl Isolate for Delay {
         self.delay + 2 * 320
     }
 
+    fn end(&mut self, streams: &[u64]) {
+        for id in streams {
+            self.held.remove(id);
+        }
+    }
+
     fn open(&mut self, stream: u64) -> bool {
         if self.held.len() >= self.rows {
             return false;
@@ -100,16 +110,13 @@ impl Isolate for Delay {
         true
     }
 
-    fn isolate(&mut self, new: &[Chunk], ended: &[u64]) -> Result<Vec<Chunk>, String> {
+    fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String> {
         self.steps += 1;
         if self.end_at == Some(self.steps) {
             panic!("the fake isolator's thread ends at step {}", self.steps);
         }
         if self.fail_at == Some(self.steps) {
             return Err(format!("the fake isolator fails at step {}", self.steps));
-        }
-        for id in ended {
-            self.held.remove(id);
         }
         for c in new {
             if let Some(waiting) = self.held.get_mut(&c.stream) {

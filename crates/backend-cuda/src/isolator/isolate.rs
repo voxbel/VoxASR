@@ -107,6 +107,19 @@ impl Isolate for Isolator {
         DELAY16
     }
 
+    fn end(&mut self, streams: &[u64]) {
+        for id in streams {
+            if let Some((row, _)) = self.streams.remove(id)
+                && let Err(e) = self.batch.leave(row)
+            {
+                tracing::error!(
+                    stream = id,
+                    "the isolator could not free the stream's row: {e}"
+                );
+            }
+        }
+    }
+
     fn open(&mut self, stream: u64) -> bool {
         if self.batch.capacity <= self.streams.len() {
             return false;
@@ -128,13 +141,8 @@ impl Isolate for Isolator {
         }
     }
 
-    fn isolate(&mut self, new: &[Chunk], ended: &[u64]) -> Result<Vec<Chunk>, String> {
+    fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String> {
         self.ctx.bind_to_thread().map_err(|e| e.to_string())?;
-        for id in ended {
-            if let Some((row, _)) = self.streams.remove(id) {
-                self.batch.leave(row).map_err(|e| e.to_string())?;
-            }
-        }
         for c in new {
             if let Some((_, waiting)) = self.streams.get_mut(&c.stream) {
                 waiting.extend(&c.samples);

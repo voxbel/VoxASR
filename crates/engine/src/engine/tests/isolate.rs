@@ -51,16 +51,20 @@ impl Isolate for Recording {
         self.inner.delay()
     }
 
+    fn end(&mut self, streams: &[u64]) {
+        self.log.ended.lock().unwrap().extend_from_slice(streams);
+        self.inner.end(streams);
+    }
+
     fn open(&mut self, stream: u64) -> bool {
         let took = self.inner.open(stream);
         self.log.opened.lock().unwrap().push((stream, took));
         took
     }
 
-    fn isolate(&mut self, new: &[Chunk], ended: &[u64]) -> Result<Vec<Chunk>, String> {
+    fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String> {
         self.log.given.lock().unwrap().extend_from_slice(new);
-        self.log.ended.lock().unwrap().extend_from_slice(ended);
-        self.inner.isolate(new, ended)
+        self.inner.isolate(new)
     }
 }
 
@@ -439,6 +443,23 @@ fn a_streams_end_reaches_the_isolator_once() {
     assert_eq!(ended, opened[..2]);
 }
 
+/// On an isolator of one row, a stream opened in the job that carries the last stream's end gets its row:
+/// the isolator frees ended rows before it takes the job's opens.
+#[test]
+fn an_ended_streams_row_takes_the_stream_opened_with_its_end() {
+    let audio = speech(16_000, 0, 0.3);
+    let mut rig = Rig::new(Setup::default());
+    let (isolator, log) = recording(Delay::new(DELAY, 1).scaled(SCALE));
+    rig.engine.set_isolator(isolator);
+    run(&mut rig, &[scored(&audio, true)]);
+    run(&mut rig, &[scored(&audio, true)]);
+    let [(first, true), (second, true)] = log.opened()[..] else {
+        panic!("both streams taken: {:?}", log.opened())
+    };
+    assert_eq!(log.ended.lock().unwrap()[..], [first]);
+    assert_eq!(log.given(second), audio);
+}
+
 /// An isolator that releases more than it was given is held to what it was given: the ring has the
 /// client's count, and the engine goes on.
 #[test]
@@ -448,10 +469,11 @@ fn a_release_past_what_was_given_is_cut_to_it() {
         fn delay(&self) -> usize {
             0
         }
+        fn end(&mut self, _: &[u64]) {}
         fn open(&mut self, _: u64) -> bool {
             true
         }
-        fn isolate(&mut self, new: &[Chunk], _: &[u64]) -> Result<Vec<Chunk>, String> {
+        fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String> {
             Ok(new
                 .iter()
                 .map(|c| Chunk {

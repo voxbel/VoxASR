@@ -9,6 +9,10 @@ pub struct Chunk {
 }
 
 pub trait Isolate: Send {
+    /// The most samples a stream's sample waits to be released at real time, its step's phase and the
+    /// tick in flight included.
+    fn delay(&self) -> usize;
+
     /// Takes a row for `stream`, opened since the last call: false when it has none for it, and the
     /// stream's samples then never come.
     fn open(&mut self, stream: u64) -> bool;
@@ -28,14 +32,16 @@ pub trait Isolate: Send {
 }
 
 /// Releases each stream's samples times a gain, 1 unless `scaled`, in order, `delay` samples behind, for
-/// tests. It holds at most `rows` streams; `failing_at` fails that step (counting from 1), and `ending_at`
-/// ends its thread at that step.
+/// tests: at most `paced` samples a stream a step if set, as the real one releases a tick's. It holds at
+/// most `rows` streams; `failing_at` fails that step (counting from 1), and `ending_at` ends its thread at
+/// that step.
 #[cfg(any(test, feature = "fake"))]
 #[derive(Debug, Clone, Default)]
 pub struct Delay {
     delay: usize,
     scale: f32,
     rows: usize,
+    pace: Option<usize>,
     fail_at: Option<usize>,
     end_at: Option<usize>,
     steps: usize,
@@ -50,6 +56,13 @@ impl Delay {
             scale: 1.0,
             rows,
             ..Self::default()
+        }
+    }
+
+    pub fn paced(self, per_step: usize) -> Self {
+        Self {
+            pace: Some(per_step),
+            ..self
         }
     }
 
@@ -74,6 +87,11 @@ impl Delay {
 
 #[cfg(any(test, feature = "fake"))]
 impl Isolate for Delay {
+    /// Its own delay, a tick's samples waiting for the step and a tick's in flight.
+    fn delay(&self) -> usize {
+        self.delay + 2 * 320
+    }
+
     fn open(&mut self, stream: u64) -> bool {
         if self.held.len() >= self.rows {
             return false;
@@ -93,17 +111,23 @@ impl Isolate for Delay {
         for id in ended {
             self.held.remove(id);
         }
-        let mut out = Vec::new();
         for c in new {
-            let Some(waiting) = self.held.get_mut(&c.stream) else {
-                continue;
-            };
-            waiting.extend(c.samples.iter().map(|&x| x * self.scale));
-            let n = waiting.len().saturating_sub(self.delay);
-            out.push(Chunk {
-                stream: c.stream,
-                samples: waiting.drain(..n).collect(),
-            });
+            if let Some(waiting) = self.held.get_mut(&c.stream) {
+                waiting.extend(c.samples.iter().map(|&x| x * self.scale));
+            }
+        }
+        let mut out = Vec::new();
+        for (&stream, waiting) in &mut self.held {
+            let n = waiting
+                .len()
+                .saturating_sub(self.delay)
+                .min(self.pace.unwrap_or(usize::MAX));
+            if n > 0 {
+                out.push(Chunk {
+                    stream,
+                    samples: waiting.drain(..n).collect(),
+                });
+            }
         }
         Ok(out)
     }

@@ -47,6 +47,10 @@ struct Recording {
 }
 
 impl Isolate for Recording {
+    fn delay(&self) -> usize {
+        self.inner.delay()
+    }
+
     fn open(&mut self, stream: u64) -> bool {
         let took = self.inner.open(stream);
         self.log.opened.lock().unwrap().push((stream, took));
@@ -427,4 +431,216 @@ fn a_streams_end_reaches_the_isolator_once() {
     assert_eq!(opened.len(), 3);
     let ended = log.ended.lock().unwrap().clone();
     assert_eq!(ended, opened[..2]);
+}
+
+/// An isolator that releases more than it was given is held to what it was given: the ring has the
+/// client's count, and the engine goes on.
+#[test]
+fn a_release_past_what_was_given_is_cut_to_it() {
+    struct Twice;
+    impl Isolate for Twice {
+        fn delay(&self) -> usize {
+            0
+        }
+        fn open(&mut self, _: u64) -> bool {
+            true
+        }
+        fn isolate(&mut self, new: &[Chunk], _: &[u64]) -> Result<Vec<Chunk>, String> {
+            Ok(new
+                .iter()
+                .map(|c| Chunk {
+                    stream: c.stream,
+                    samples: [c.samples.clone(), c.samples.clone()].concat(),
+                })
+                .collect())
+        }
+    }
+    let audio = speech(16_000, 0, 0.3);
+    let mut rig = Rig::new(Setup::default());
+    rig.engine.set_isolator(Box::new(Twice));
+    let asked = Asked::default();
+    rig.engine.set_scorer(Box::new(asked.clone()));
+    run(&mut rig, &[scored(&audio, true)]);
+    let heard = asked.last();
+    assert_eq!(heard.len(), audio.len());
+    assert!(rig.handle.isolating());
+}
+
+/// Two more ticks, so the ended list a last close leaves reaches the isolator and its step is done.
+fn settle(rig: &mut Rig) {
+    rig.tick();
+    rig.tick();
+}
+
+/// The paced fake, releasing a tick's samples a step as the real isolator does.
+fn paced() -> Delay {
+    delay().paced(PER_TICK)
+}
+
+/// A scored, isolated stream sending `audio` `per_tick` samples a tick, from `start`, asked for a score
+/// from its first sample 10 ticks after the audio and closed 10 after that.
+fn sending(audio: &[f32], per_tick: usize, start: usize) -> Plan {
+    let mut p = Plan::new(160, None);
+    p.turn_audio = true;
+    p.isolate = true;
+    p.start = start;
+    let mut t = 0;
+    for chunk in audio.chunks(per_tick) {
+        p.at(t, Act::Audio(chunk.to_vec()));
+        t += 1;
+    }
+    p.at(
+        t + 10,
+        Act::Score {
+            id: 1,
+            pause_ms: 0,
+            from: 0,
+        },
+    );
+    p.at(t + 20, Act::Close);
+    p
+}
+
+/// The scorer's audio of each stream, by stream.
+fn asked_by_stream(asked: &Asked) -> BTreeMap<u64, Vec<f32>> {
+    asked
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|a| (a.stream, a.audio.clone()))
+        .collect()
+}
+
+/// How often each stream reached the isolator's ended list.
+fn ends(log: &Log) -> BTreeMap<u64, usize> {
+    let mut n = BTreeMap::new();
+    for &id in log.ended.lock().unwrap().iter() {
+        *n.entry(id).or_insert(0) += 1;
+    }
+    n
+}
+
+/// A client at twice real time outruns the paced isolator: past 2 s of backlog it hears its own audio,
+/// every sample once and in order, and its row is freed once. A stream beside it at real time stays
+/// isolated.
+#[test]
+fn a_client_faster_than_real_time_falls_back_past_the_backlog() {
+    let fast = speech(96_000, 0, 0.3);
+    let steady = speech(48_000, 5_000, 0.3);
+    let mut rig = Rig::new(Setup::default());
+    let asked = Asked::default();
+    rig.engine.set_scorer(Box::new(asked.clone()));
+    let (isolator, log) = recording(paced());
+    rig.engine.set_isolator(isolator);
+    run(
+        &mut rig,
+        &[
+            sending(&fast, 2 * PER_TICK, 0),
+            sending(&steady, PER_TICK, 0),
+        ],
+    );
+    settle(&mut rig);
+    let opened: Vec<u64> = log.opened().iter().map(|&(id, _)| id).collect();
+    let [a, b] = opened[..] else {
+        panic!("two streams taken: {opened:?}")
+    };
+    let heard = asked_by_stream(&asked);
+    let (copy, raw) = (isolated_copy(&fast), as_kept(&fast));
+    let got = &heard[&a];
+    assert_eq!(got.len(), fast.len());
+    let released = (0..=fast.len())
+        .find(|&r| got[..r] == copy[..r] && got[r..] == raw[r..])
+        .unwrap_or_else(|| panic!("the ring is not the copy then the client's audio"));
+    assert!(released > 0, "released {released}");
+    let got = &heard[&b];
+    assert_eq!(got[..], isolated_copy(&steady)[..got.len()]);
+    assert!(
+        got.len() >= steady.len() - DELAY - 2 * PER_TICK,
+        "{}",
+        got.len()
+    );
+    assert_eq!(ends(&log), BTreeMap::from([(a, 1), (b, 1)]));
+}
+
+/// A client at real time in 2 s messages stays isolated for the whole stream.
+#[test]
+fn a_client_sending_two_second_messages_stays_isolated() {
+    let audio = speech(96_000, 0, 0.3);
+    let mut p = Plan::new(160, None);
+    p.turn_audio = true;
+    p.isolate = true;
+    for (i, chunk) in audio.chunks(32_000).enumerate() {
+        p.at(i * 100, Act::Audio(chunk.to_vec()));
+    }
+    let end = 300;
+    p.at(
+        end + 10,
+        Act::Score {
+            id: 1,
+            pause_ms: 0,
+            from: 0,
+        },
+    );
+    p.at(end + 20, Act::Close);
+    let mut rig = Rig::new(Setup::default());
+    let asked = Asked::default();
+    rig.engine.set_scorer(Box::new(asked.clone()));
+    let (isolator, log) = recording(paced());
+    rig.engine.set_isolator(isolator);
+    run(&mut rig, &[p]);
+    settle(&mut rig);
+    let got = asked.last();
+    assert_eq!(got.len(), audio.len() - DELAY);
+    assert_eq!(got, isolated_copy(&audio)[..got.len()]);
+    let [(id, true)] = log.opened()[..] else {
+        panic!("one stream taken")
+    };
+    assert_eq!(ends(&log), BTreeMap::from([(id, 1)]));
+}
+
+/// A client that stalls 1.5 s and then sends it at once stays isolated, and stays behind by the burst:
+/// its lag afterwards is the fake's delay, the tick in flight and the 1.5 s.
+#[test]
+fn a_client_that_stalls_and_bursts_stays_isolated_and_behind_by_the_burst() {
+    let audio = speech(PER_TICK * 300, 0, 0.3);
+    let mut rig = Rig::new(Setup::default());
+    let (isolator, log) = recording(paced());
+    rig.engine.set_isolator(isolator);
+    let s = rig
+        .handle
+        .open(StreamConfig {
+            lookahead_ms: 160,
+            endpointing_ms: None,
+            background: false,
+            turn_audio: true,
+            isolate: true,
+            word_hold_windows: 0,
+            prompt: None,
+        })
+        .unwrap();
+    let stall = 75..150;
+    let mut sent = 0;
+    for t in 0..300 {
+        if !stall.contains(&t) {
+            let from = if t == stall.end { stall.start } else { t };
+            let chunk = audio[PER_TICK * from..PER_TICK * (t + 1)].to_vec();
+            sent += chunk.len();
+            s.input
+                .try_send((rig.clock.now(), Input::Audio(chunk)))
+                .unwrap();
+        }
+        rig.tick();
+        let st = &rig.engine.streams[&s.id];
+        assert!(st.isolation.is_some(), "fell back on tick {t}");
+        if t > stall.end + 10 {
+            let lag = sent - st.heard.as_ref().unwrap().total() as usize;
+            assert_eq!(
+                lag,
+                DELAY + PER_TICK + PER_TICK * stall.len(),
+                "on tick {t}"
+            );
+        }
+    }
+    assert!(ends(&log).is_empty());
 }

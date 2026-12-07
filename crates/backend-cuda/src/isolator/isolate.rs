@@ -31,7 +31,7 @@ pub fn options() -> Options {
 
 /// The ticks the curve times at each count, every row in a crossfade: a crossfade's 200 frames are 100 ticks, so
 /// these span the first three of them.
-pub const CURVE_TICKS: usize = 200;
+const CURVE_TICKS: usize = 200;
 
 /// The ticks a count may take to time `CURVE_TICKS`: the third crossfade ends at frame 1,800, 900 ticks at 2
 /// frames a tick, and margin.
@@ -48,6 +48,15 @@ pub fn context(device: usize) -> Res<Arc<CudaContext>> {
         ctx.disable_event_tracking()
     };
     Ok(ctx)
+}
+
+/// The nearest-rank 99th percentile of `times`, sorting them; zero for none.
+fn p99(times: &mut [std::time::Duration]) -> std::time::Duration {
+    times.sort_unstable();
+    match times.len() {
+        0 => std::time::Duration::ZERO,
+        n => times[(n * 99).div_ceil(100) - 1],
+    }
 }
 
 pub struct Isolator {
@@ -151,8 +160,7 @@ impl Isolator {
             for r in rows {
                 self.batch.leave(r)?;
             }
-            timed.sort_unstable();
-            out.push(timed[(timed.len() * 99).div_ceil(100) - 1]);
+            out.push(p99(&mut timed));
         }
         Ok(out)
     }
@@ -253,3 +261,26 @@ impl Isolate for Isolator {
 // context, which every call binds to the calling thread before any work.
 #[allow(unsafe_code)]
 unsafe impl Send for Isolator {}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::p99;
+
+    /// Times of 1 to `n` ms, shuffled.
+    fn times(n: u64) -> Vec<Duration> {
+        let mut v: Vec<Duration> = (1..=n).map(Duration::from_millis).collect();
+        v.reverse();
+        v.rotate_left(n as usize / 3);
+        v
+    }
+
+    #[test]
+    fn the_curve_takes_the_nearest_rank_99th_percentile() {
+        for (n, rank) in [(200, 198), (1, 1), (99, 99), (100, 99), (101, 100)] {
+            assert_eq!(p99(&mut times(n)), Duration::from_millis(rank), "{n} times");
+        }
+        assert_eq!(p99(&mut []), Duration::ZERO);
+    }
+}

@@ -1357,3 +1357,36 @@ async fn a_start_whose_isolator_does_not_fit_the_tick_is_refused_naming_the_most
         Server::start(o).await.unwrap().drain().await;
     }
 }
+
+/// The isolator's curve reaches the tick rule: with a recogniser step of 10 ms a row, linear from none, and 6 ms an
+/// isolated stream, two isolated streams fit the 20 ms tick (0.32 + 2.5 + 12 ms) and a third is refused for the
+/// tick (0.32 + 3.75 + 18 ms), under a cap of 3 that a start at the isolator's time alone allows.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_isolators_time_counts_in_the_tick_rule() {
+    let (dir, weights) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    voxasr_server::fake::write_package(dir.path()).unwrap();
+    let mut o = options(dir.path());
+    let slow = FakeIsolator {
+        stream_cost: Duration::from_millis(6),
+        ..Default::default()
+    };
+    isolating(&mut o, weights.path(), 3, slow);
+    let Device::Fake(device) = &mut o.device else {
+        panic!("the fake backend")
+    };
+    device.step_cost = Duration::from_millis(10);
+    let server = Server::start(o).await.unwrap();
+    let query = format!("{BASE}&isolate=true");
+    let (_first, _) = connect(server.addr(), &query).await.unwrap();
+    let (_second, _) = connect(server.addr(), &query).await.unwrap();
+    let err = connect(server.addr(), &query).await.expect_err("refused");
+    let WsError::Http(response) = err else {
+        panic!("{err}")
+    };
+    assert_eq!(response.status(), 503);
+    let raw = metrics_text(server.addr()).await;
+    assert!(
+        raw.contains(r#"voxasr_refused_connects_total{reason="tick"} 1"#),
+        "{raw}"
+    );
+}

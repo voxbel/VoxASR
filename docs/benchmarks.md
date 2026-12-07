@@ -299,16 +299,22 @@ python3 -I tools/wer/bootstrap.py <fleurs>/de_de/manifest.jsonl de_de <hypothese
 - Misses: the shifts with none inside them, of all shifts.
 - Shift latency: from the end of speech to a shift's first end of turn, p50 and p90.
 - Cut-ins: ends of turn while the speaker speaks, per minute of speech and as a share of all ends.
+- Ends per hold and per shift: every end of turn inside each kind of labelled silence, on average. Outside: ends in no labelled silence and not in the speaker's speech, past the end of a row's audio.
 
-NVIDIA's release by name, FP8, 160 ms, the Smart Turn scorer and the image's voice detector, on the RTX PRO 6000 from an image built 2026-11-27. Each row streams in real time in 20 ms messages, 64 rows at a time; each setting ran 5 times, and each cell is the median over the runs, with each run's 95% bootstrap interval over the rows:
+NVIDIA's release at the revision the command below pins, FP8, 160 ms and the image's voice detector, on the RTX PRO 6000. The `silence` scorer ends a turn at its `eot_timeout_ms` of pause alone; `smart-turn` at `eot_threshold` 0.5, 0.7 and 0.9, each at the default `eot_timeout_ms` of 5,000. Each row streams in real time in 20 ms messages, 64 rows at a time; each setting ran 5 times, and each cell is the median over the runs, with that run's 95% bootstrap interval over the rows:
 
-| eot_threshold | false ends | misses | shift latency p50 ms | p90 ms | cut-ins a minute | cut-ins' share of ends |
-|---|---|---|---|---|---|---|
-| 0.5 | 28.2% (26.0% to 30.3%) | 11.0% (9.5% to 12.5%) | 244 (240 to 268) | 660 (588 to 760) | 1.11 (0.94 to 1.29) | 7.9% (6.8% to 9.0%) |
-| 0.7, the default | 24.8% (22.6% to 26.9%) | 12.3% (10.8% to 13.8%) | 268 (252 to 268) | 852 (748 to 876) | 0.92 (0.77 to 1.10) | 6.9% (5.9% to 8.1%) |
-| 0.9 | 17.3% (15.4% to 19.1%) | 17.7% (16.0% to 19.6%) | 300 (300 to 332) | 1068 (972 to 1176) | 0.62 (0.50 to 0.75) | 5.4% (4.4% to 6.5%) |
+| Scorer and setting | false ends | misses | shift latency p50 ms | p90 ms | cut-ins a minute | cut-ins' share of ends | ends per hold | ends per shift | outside |
+|---|---|---|---|---|---|---|---|---|---|
+| `silence`, 500 ms | 26.5% (24.1% to 28.7%) | 0.8% (0.4% to 1.3%) | 580 (580 to 600) | 1000 (980 to 1060) | 0.99 (0.82 to 1.17) | 6.8% (5.7% to 7.9%) | 0.27 | 1.00 | 6 |
+| `silence`, 800 ms | 13.0% (11.2% to 14.8%) | 1.2% (0.7% to 1.7%) | 860 (840 to 868) | 1312 (1252 to 1348) | 0.32 (0.23 to 0.42) | 2.7% (1.9% to 3.6%) | 0.13 | 0.99 | 1 |
+| `silence`, 1,200 ms | 5.3% (4.2% to 6.5%) | 3.2% (2.3% to 4.0%) | 1256 (1256 to 1260) | 1732 (1668 to 1764) | 0.11 (0.06 to 0.15) | 1.0% (0.6% to 1.5%) | 0.05 | 0.97 | 4 |
+| `silence`, 2,000 ms | 1.8% (1.2% to 2.4%) | 24.8% (22.9% to 26.9%) | 2056 (2056 to 2084) | 2564 (2532 to 2596) | 0.02 (0.00 to 0.04) | 0.2% (0.0% to 0.5%) | 0.02 | 0.75 | 0 |
+| `silence`, 5,000 ms, the default | 0.1% (0.0% to 0.2%) | 100.0% (100.0% to 100.0%) | none | none | 0.00 (0.00 to 0.00) | 0.0% (0.0% to 0.0%) | 0.00 | 0.00 | 0 |
+| `smart-turn`, 0.5 | 28.2% (26.0% to 30.3%) | 11.1% (9.6% to 12.6%) | 248 (240 to 268) | 680 (588 to 780) | 1.11 (0.94 to 1.29) | 7.9% (6.8% to 9.0%) | 0.29 | 0.91 | 7 |
+| `smart-turn`, 0.7, the default | 24.8% (22.6% to 26.9%) | 12.3% (10.8% to 13.8%) | 268 (252 to 268) | 852 (748 to 876) | 0.92 (0.77 to 1.10) | 6.9% (5.9% to 8.1%) | 0.25 | 0.89 | 9 |
+| `smart-turn`, 0.9 | 17.3% (15.4% to 19.1%) | 17.7% (16.0% to 19.6%) | 300 (300 to 332) | 1068 (972 to 1176) | 0.61 (0.49 to 0.74) | 5.4% (4.4% to 6.5%) | 0.18 | 0.84 | 11 |
 
-The runs gave the same counts but for one shift latency p50, 244 against 248 ms. At 512 rows at a time, 3 runs each, every figure lies inside the 64-row run's interval for it. A higher threshold trades false ends for misses and latency.
+A setting's runs differ by at most one end of turn in a count, or 4 ms in a latency. Each labelled shift runs from the end of speech to the end of its row, 1.5 to 3.5 s, so a `silence` timeout past it misses the shift, and at 5,000 ms every shift is missed. A shorter timeout or a lower threshold trades misses and latency for false ends.
 
 ```sh
 pip install -r tools/eot/requirements.txt
@@ -319,4 +325,30 @@ docker run -d --gpus all --network host --ulimit nofile=65536:65536 -v <cache>:/
 python -I tools/eot/stream.py --url ws://127.0.0.1:8000 --dir <data> --parallel 64 \
   --query eot_threshold=0.5 --out 64-0.5-1.jsonl
 python -I tools/eot/score.py --dir <data> --streams 64-0.5-1.jsonl
+```
+
+The `silence` rows run the same server with `--turn-scorer silence`, each stream with `--query eot_timeout_ms=<ms>`.
+
+### Without a threshold
+
+The event scores depend on where the threshold sits. To rank instead, each labelled silence of at least d ms is an item, decided d ms after the speech ends, at d of 0, 200 and 500 ms. An item hears its turn, from the first speech after the row's previous shift to the decision point. Smart Turn scores each item on our kernels with the server's features and window (`crates/turn/examples/eot_items.rs`). The area under the curve (AUC) of shifts against holds, ties counted half, says how well a score ranks them at any threshold. Two baselines score the same items: the time since the turn's start, and a logistic regression on Silero's mean probability over the last 0.5 s and 5 s, fitted on other rows (5 folds by row). Each AUC has a 95% interval from 1,000 draws of the rows (`tools/eot/auc.py`):
+
+| Decision point | Items | Shifts | Holds | Smart Turn | Silero regression | Time since the turn's start |
+|---|---|---|---|---|---|---|
+| +0 ms | 4,049 | 1,744 | 2,305 | 0.819 (0.805 to 0.832) | 0.547 (0.527 to 0.567) | 0.377 (0.356 to 0.398) |
+| +200 ms | 3,904 | 1,744 | 2,160 | 0.818 (0.804 to 0.831) | 0.545 (0.523 to 0.567) | 0.388 (0.368 to 0.410) |
+| +500 ms | 2,784 | 1,744 | 1,040 | 0.815 (0.796 to 0.833) | 0.533 (0.508 to 0.560) | 0.408 (0.380 to 0.436) |
+
+The time since the turn's start scores a longer turn as a shift; under 0.5, shorter turns are the shifts. Silero hears silence at every decision point, so its probabilities say little about which silence ends a turn.
+
+Calibration: the threshold with the most balanced accuracy, chosen on four folds of rows and applied to the fifth, gives a held-out balanced accuracy of 0.738 at +0 ms, 0.734 at +200 ms and 0.739 at +500 ms, against 0.722, 0.730 and 0.741 at the default 0.7.
+
+What the event scores leave out: a hold counts one false end however many ends land in it, and a shift is judged by its first end alone; ends per hold and per shift give the rest. Each row is one channel, the user's: no agent speaks in it, so a shift is scored on the user's silence alone.
+
+```sh
+python -I tools/eot/auc.py items --dir <data> --out items.jsonl
+VOXASR_SMART_TURN=<smart-turn-v3.2-gpu.onnx> VOXASR_SILERO_VAD=<silero_vad.onnx> CUDA_HOME=<cuda> \
+  cargo run --release -p voxasr-turn --features gpu --example eot_items -- \
+  --dir <data> --items items.jsonl --out probs.jsonl
+python -I tools/eot/auc.py score --items items.jsonl --probs probs.jsonl
 ```

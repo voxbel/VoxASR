@@ -177,6 +177,7 @@ fn open(serving: &Serving, lookahead: &Lookahead, ask: Ask) -> Result<engine::Se
         endpointing_ms: ask.endpointing_ms.map(|ms| ms.max(lookahead.floor_ms)),
         background: ask.background,
         turn_audio: ask.turn_audio,
+        isolate: false,
         word_hold_windows: if ask.word_hold {
             lookahead.word_hold_windows
         } else {

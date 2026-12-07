@@ -216,6 +216,7 @@ pub(super) fn run_prompted<B: Backend>(
                             endpointing_ms: None,
                             background: false,
                             turn_audio: false,
+                            isolate: false,
                             word_hold_windows: 0,
                             prompt: prompts[i],
                         })

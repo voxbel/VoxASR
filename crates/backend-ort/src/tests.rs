@@ -334,6 +334,7 @@ fn engine_events(
                             endpointing_ms: None,
                             background: false,
                             turn_audio: false,
+                            isolate: false,
                             word_hold_windows: 0,
                             prompt: None,
                         })

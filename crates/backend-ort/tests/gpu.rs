@@ -186,6 +186,7 @@ fn run(package: &Package, streams: &[Stream], slots: usize) -> Vec<Vec<Token>> {
                             endpointing_ms: None,
                             background: false,
                             turn_audio: false,
+                            isolate: false,
                             word_hold_windows: 0,
                             prompt: None,
                         })
@@ -379,6 +380,7 @@ impl Driver {
                 endpointing_ms,
                 background: false,
                 turn_audio: false,
+                isolate: false,
                 word_hold_windows: 0,
                 prompt: None,
             })

@@ -211,6 +211,8 @@ struct Plan {
     /// `StreamConfig::word_hold_windows`.
     word_hold: usize,
     prompt: Option<u32>,
+    /// `StreamConfig::isolate`.
+    isolate: bool,
     acts: Vec<(usize, Act)>,
 }
 
@@ -224,6 +226,7 @@ impl Plan {
             turn_audio: false,
             word_hold: 0,
             prompt: None,
+            isolate: false,
             acts: Vec::new(),
         }
     }
@@ -324,6 +327,7 @@ fn run_late_timed(
                     endpointing_ms: p.endpointing_ms,
                     background: p.background,
                     turn_audio: p.turn_audio,
+                    isolate: p.isolate,
                     word_hold_windows: p.word_hold,
                     prompt: p.prompt,
                 };
@@ -667,6 +671,7 @@ fn the_next_ticks_inbound_work_runs_while_a_step_is_on_the_backend() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -819,6 +824,7 @@ fn a_finish_before_any_audio_is_answered_empty_at_once() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -854,6 +860,7 @@ fn a_close_before_any_audio_is_answered_and_ended_at_once() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -988,6 +995,7 @@ fn a_finish_is_answered_once_its_padded_windows_have_run() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -1065,6 +1073,7 @@ fn a_stream_runs_one_window_a_tick_and_catches_up() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -1240,12 +1249,14 @@ fn a_file_counts_its_speed_up_against_its_group_and_gives_it_back() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
     let file = StreamConfig {
         background: true,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
         ..live
@@ -1394,6 +1405,7 @@ fn under_load(capacity: usize, streams: usize) -> (Rig, usize) {
         endpointing_ms: Some(240),
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -1470,6 +1482,7 @@ fn at_the_tick_rules_count_every_window_goes_out_within_a_tick_and_the_next_is_r
         endpointing_ms: Some(240),
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -1561,6 +1574,7 @@ fn the_engine_fits_the_scale_from_its_own_ticks() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -1593,6 +1607,7 @@ fn a_dropped_session_gives_its_place_back() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -1622,6 +1637,7 @@ fn a_session_that_stops_reading_is_ended() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -1689,6 +1705,7 @@ fn a_stream_far_ahead_waits_while_its_backlog_is_full() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -2161,6 +2178,7 @@ fn another_stream_finishing_every_tick_does_not_delay_a_finish() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -2235,6 +2253,7 @@ fn a_stream_queues_a_bounded_number_of_finishes() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -2278,6 +2297,7 @@ fn a_session_dropped_mid_finish_leaves_the_others_finish_answered() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -2335,6 +2355,7 @@ fn a_backend_failure_mid_finish_ends_that_stream_and_the_others_go_on() {
                 endpointing_ms: None,
                 background: false,
                 turn_audio: false,
+                isolate: false,
                 word_hold_windows: 0,
                 prompt: None,
             })
@@ -2345,6 +2366,7 @@ fn a_backend_failure_mid_finish_ends_that_stream_and_the_others_go_on() {
                 endpointing_ms: None,
                 background: false,
                 turn_audio: false,
+                isolate: false,
                 word_hold_windows: 0,
                 prompt: None,
             })
@@ -2452,6 +2474,7 @@ fn the_tail_counts_toward_a_finish_and_a_close() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -2566,6 +2589,7 @@ fn opening_on_a_stopped_engine_gives_the_place_back() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -2767,6 +2791,7 @@ fn under_a_cap_that_binds_every_tick_every_stream_takes_its_turn() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -2834,6 +2859,7 @@ fn backlog(by_index: bool) -> Rig {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -2983,6 +3009,7 @@ const LIVE_160: StreamConfig = StreamConfig {
     endpointing_ms: None,
     background: false,
     turn_audio: false,
+    isolate: false,
     word_hold_windows: 0,
     prompt: None,
 };
@@ -3117,6 +3144,7 @@ fn planned_past_the_cap(streams: usize) -> usize {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -3182,6 +3210,7 @@ fn features_dropped_and_moved(seconds: usize) -> (usize, usize) {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -3251,6 +3280,7 @@ fn closing_beside_a_full_live_load(
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -3378,6 +3408,7 @@ fn live_beside_a_burst_of_closes(burst: bool) -> (Vec<Vec<usize>>, Vec<Report>) 
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -3471,6 +3502,7 @@ fn a_closes_padding_is_computed_in_the_inbound_pass_and_settle_computes_none() {
         endpointing_ms: None,
         background: false,
         turn_audio: false,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -3568,6 +3600,7 @@ fn probe_close_burst_tick_wall_time() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         };
@@ -3766,6 +3799,7 @@ fn a_finish_leaves_the_endpointer_as_a_fresh_streams() {
             endpointing_ms: Some(480),
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -3878,6 +3912,7 @@ fn a_ticks_scores_come_after_its_steps() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -3940,6 +3975,7 @@ fn a_ticks_asks_are_answered_in_the_next_tick() {
             endpointing_ms: None,
             background: false,
             turn_audio: false,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -4258,6 +4294,7 @@ fn listen_rig(mut rig: Rig, plan: Plan) -> (Heards, Heards, Vec<String>) {
             endpointing_ms: plan.endpointing_ms,
             background: plan.background,
             turn_audio: plan.turn_audio,
+            isolate: plan.isolate,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -4534,6 +4571,7 @@ fn a_ticks_frames_are_reported_in_the_next_tick() {
             endpointing_ms: None,
             background: false,
             turn_audio: true,
+            isolate: false,
             word_hold_windows: 0,
             prompt: None,
         })
@@ -4613,6 +4651,7 @@ fn the_detector_forgets_a_stream_once_it_ends() {
         endpointing_ms: None,
         background: false,
         turn_audio: true,
+        isolate: false,
         word_hold_windows: 0,
         prompt: None,
     };
@@ -5776,3 +5815,5 @@ fn an_end_while_a_final_is_held_neither_restarts_nor_extends_the_hold() {
         "three windows from its own end"
     );
 }
+
+mod isolate;

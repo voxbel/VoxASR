@@ -483,7 +483,8 @@ impl Fit {
     /// A tick at `at` that took `took` with `open` streams open, `stepped`
     /// rows in each group and `isolated` streams in the isolator's job; the
     /// scale over the ticks kept. The isolator's time is modelled as the
-    /// steps are, and the part left, floored at 0, is the host's.
+    /// steps are, and the part left is the host's, floored at 0 on a tick
+    /// with isolated streams.
     pub(crate) fn add(
         &mut self,
         at: Instant,
@@ -504,7 +505,11 @@ impl Fit {
         self.ticks.push_back(Ticked {
             at,
             x,
-            u: (took.as_secs_f64() - steps - a).max(0.0),
+            u: match isolated {
+                0 => took.as_secs_f64() - steps - a,
+                // The isolator runs beside the steps, so a tick can take less than their sum.
+                _ => (took.as_secs_f64() - steps - a).max(0.0),
+            },
             modelled: steps + a + x,
         });
         while self
@@ -718,6 +723,29 @@ mod tests {
             (14, Refusal::Tick { lookahead_ms: 160 })
         );
         assert_eq!(a.isolated(), 14);
+    }
+
+    /// A stream asking for isolation counts its own isolator time: at 2 ms an
+    /// isolated stream, after 7 an 8th isolated one is 1.9 + 0.2875 x 8 + 16
+    /// = 20.2 ms and refused, where an 8th without isolation is 18.2 ms.
+    #[test]
+    fn a_stream_asking_for_isolation_counts_its_own_isolator_time() {
+        let a = budgeted(
+            10_000,
+            Budget {
+                isolator: Some(Curve {
+                    top: 64,
+                    points: vec![(10, ms(20))],
+                }),
+                ..budget()
+            },
+        );
+        a.set_isolator_streams(64);
+        assert_eq!(
+            fill(&a, 160, false, true),
+            (7, Refusal::Tick { lookahead_ms: 160 })
+        );
+        assert!(!a.admit(160, false, false).unwrap().isolated);
     }
 
     #[test]
@@ -1288,6 +1316,29 @@ mod tests {
         // host's: 6 / 4.
         let s = fit().add(t, 200, &[(0, 20)], 0, took);
         assert!(close(s, 1.5), "{s}");
+    }
+
+    /// Two ticks, 16 ms over the model and 4 ms under it, at a host part of
+    /// 4 ms: without isolated streams the one under counts against the
+    /// scale, (64 - 16) / 32; with them it is floored at 0, 64 / 32.
+    #[test]
+    fn a_tick_under_its_model_is_floored_at_0_only_with_isolated_streams() {
+        let t = Instant::now();
+        let mut plain = fit();
+        plain.add(t, 200, &[(0, 20)], 0, ms(10) + ms(1) + ms(16));
+        let s = plain.add(t + ms(20), 200, &[(0, 20)], 0, ms(10) + ms(1) - ms(4));
+        assert!(close(s, 1.5), "{s}");
+        let mut isolating = Fit::new(Budget {
+            isolator: Some(Curve {
+                top: 64,
+                points: vec![(32, ms(6))],
+            }),
+            ..fit_budget()
+        });
+        let busy = ms(10) + ms(1) + ms(6);
+        isolating.add(t, 200, &[(0, 20)], 32, busy + ms(16));
+        let s = isolating.add(t + ms(20), 200, &[(0, 20)], 32, busy - ms(4));
+        assert!(close(s, 2.0), "{s}");
     }
 
     #[test]

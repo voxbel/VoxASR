@@ -5820,3 +5820,16 @@ fn an_end_while_a_final_is_held_neither_restarts_nor_extends_the_hold() {
 }
 
 mod isolate;
+
+/// The fall backs' causes are `voxasr_isolator_fallbacks_total`'s `cause` labels.
+#[test]
+fn each_fall_back_cause_is_named_as_its_metric_label() {
+    let names = [
+        Fallback::Bound,
+        Fallback::StepError,
+        Fallback::ThreadLost,
+        Fallback::NoRow,
+    ]
+    .map(Fallback::name);
+    assert_eq!(names, ["bound", "step_error", "thread_lost", "no_row"]);
+}

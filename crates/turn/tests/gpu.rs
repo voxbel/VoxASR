@@ -32,6 +32,8 @@ fn kernels() -> voxasr_turn::cuda::Kernels {
     }
 }
 
+#[path = "gpu/eot_items.rs"]
+mod eot_items;
 #[cfg(feature = "ort")]
 #[path = "gpu/ort_cuda.rs"]
 mod ort_cuda;

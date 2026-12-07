@@ -278,6 +278,22 @@ fn the_curve_times_each_count_in_a_crossfade_and_leaves_every_row_free() {
     assert!(iso.curve(&[1]).is_err(), "timed with streams open");
 }
 
+/// A context with cudarc's event tracking on, as a fresh one has, would record events into the isolator's graph
+/// captures and invalidate them: the isolator refuses it at open, before any capture, and opens on one without.
+#[test]
+fn an_isolator_on_a_context_that_tracks_events_is_refused_at_open() {
+    let tracking = CudaContext::new(0).unwrap();
+    assert!(tracking.is_event_tracking());
+    let err = Isolator::open(&checkpoint(), &tracking, options(), 8)
+        .err()
+        .expect("refused at open")
+        .to_string();
+    assert!(err.contains("event tracking"), "{err}");
+    let (ctx, _stream) = device();
+    let mut iso = Isolator::open(&checkpoint(), &ctx, options(), 8).unwrap();
+    iso.warm(&[1, 8]).unwrap();
+}
+
 /// A checkpoint with one byte changed is refused, naming the file.
 #[test]
 fn a_changed_checkpoint_is_refused_naming_it() {

@@ -352,3 +352,52 @@ VOXASR_SMART_TURN=<smart-turn-v3.2-gpu.onnx> VOXASR_SILERO_VAD=<silero_vad.onnx>
   --dir <data> --items items.jsonl --out probs.jsonl
 python -I tools/eot/auc.py score --items items.jsonl --probs probs.jsonl
 ```
+
+## The isolator
+
+`isolate=true` on `/v2/listen`: the voice detector and the turn scorer hear the stream's audio through the Voice Isolator, and the transcript stays the client's. NVIDIA's release, FP8, 160 ms, `--isolator-streams 63`, on the RTX PRO 6000 from an image built 2026-12-08.
+
+### End of turn
+
+The rows of [End of turn on eot-bench](#end-of-turn-on-eot-bench), as `tools/eot/fetch.py` writes them. Each scorer ran every row twice on one server, isolation off and on, 32 rows at a time. The difference is on less off, over the same rows. Its 95% interval is the 2.5th and 97.5th percentiles over 10,000 draws of the rows with replacement, each drawn row bringing its result in both runs:
+
+| Scorer and setting | false ends off | on | difference | misses off | on | difference | shift latency p50 off, on ms | p90 off, on ms |
+|---|---|---|---|---|---|---|---|---|
+| `silence`, 1,200 ms | 5.3% | 5.0% | -0.35 points (-0.63 to -0.09) | 3.1% | 3.1% | 0.00 points (0.00 to 0.00) | 1256, 1352 | 1732, 1732 |
+| `smart-turn`, 0.7 | 24.8% | 22.0% | -2.82 points (-4.07 to -1.61) | 12.4% | 12.9% | +0.52 points (-0.40 to +1.39) | 268, 332 | 848, 876 |
+
+The isolator releases each sample at most 108 ms after it arrives: the analysis frame and its read-ahead, the resampling filters and two ticks. The shift latency's p50 shows it, 96 ms later with `silence` and 64 ms with `smart-turn`.
+
+```sh
+docker run -d --gpus all --network host --ulimit nofile=65536:65536 -v <cache>:/cache voxasr \
+  --model nvidia/nemotron-speech-streaming-en-0.6b@ebe59e5a817142986528bbbee5dba8db7b38ed50 \
+  --port 8000 --lookahead 160 --precision fp8 --turn-scorer silence --isolator-streams 63
+python -I tools/eot/stream.py --url ws://127.0.0.1:8000 --dir <data> --parallel 32 \
+  --query 'eot_timeout_ms=1200&isolate=true' --out on.jsonl
+python -I tools/eot/score.py --dir <data> --streams on.jsonl
+```
+
+The off run drops `&isolate=true`. The `smart-turn` rows run the server with `--turn-scorer smart-turn` and each stream with `--query 'eot_threshold=0.7&eot_timeout_ms=5000'`.
+
+### Capacity
+
+The plain `/v2/listen` streams the tick rule admits beside each count of isolated streams, by the capacity protocol ([Capacity at 160 ms](#capacity-at-160-ms)): a warm-up level, then five levels of 300 s. The isolated streams join on the same tick and loop the four clips; the plain ones ramp in over 20 s. Both use the `silence` scorer.
+
+| Isolated streams | Plain streams beside them | Levels held |
+| ---: | ---: | --- |
+| 0 | 2,651 | 5 of 5 |
+| 25 | 2,463 | 5 of 5 |
+| 50 | 103 | 5 of 5 |
+| 63, `--no-tick-rule`, the isolator's time counted alongside the steps | 99 | 5 of 5 |
+
+On `/v2` the server first admitted 5,807 streams and refused connects until its host fit settled at 2,651. In the first run at 25, one level's isolated streams fell back to the client's audio, as the server does when a stream's backlog passes 2 s; a rerun of the point held all six levels. The L4 is not measured.
+
+```sh
+docker run -d --gpus all --network host --ulimit nofile=65536:65536 -v <cache>:/cache voxasr \
+  --model <release> --host 127.0.0.1 --port 8000 --lookahead 160 --precision fp8 --turn-scorer silence \
+  --isolator-streams 63
+target/release/voxasr-load --addr 127.0.0.1:8000 --streams 25 --seconds 320 --ramp-seconds 0 --v2 \
+  --query isolate=true --clips crates/backend-ort/tests/fixtures/librispeech --seed 32 --framing "$FRAMING" &
+target/release/voxasr-load --addr 127.0.0.1:8000 --streams 2463 --seconds 300 --ramp-seconds 20 --v2 \
+  --clips crates/backend-ort/tests/fixtures/librispeech --seed 2463 --framing "$FRAMING"
+```

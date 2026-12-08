@@ -308,6 +308,11 @@ struct Serve {
     #[cfg(feature = "fake")]
     #[arg(long, hide = true)]
     fake: bool,
+    /// /v2/listen's voice detector hears every frame that is not digital
+    /// silence as speech, so a pure tone is speech without a model.
+    #[cfg(feature = "fake")]
+    #[arg(long, hide = true)]
+    fake_level_vad: bool,
     /// How long the scripted backend's build takes, with no stop point inside.
     #[cfg(feature = "fake")]
     #[arg(long, hide = true, default_value_t = 0)]
@@ -368,6 +373,7 @@ fn share(s: &str) -> Result<f64, String> {
 impl Serve {
     fn options(self) -> Result<Options, String> {
         let device = self.device()?;
+        let vad = self.vad()?;
         Ok(Options {
             model: Source::parse(&self.model),
             cache: self.cache,
@@ -413,11 +419,7 @@ impl Serve {
                         ort_dylib: self.ort_dylib.clone(),
                     },
                 },
-                vad: self.turn_vad.as_ref().map(|model| Vad::Silero {
-                    model: model.clone(),
-                    #[cfg(feature = "fake")]
-                    ort_dylib: self.ort_dylib.clone(),
-                }),
+                vad,
                 gate: match (&self.turn_gate, &self.turn_vad) {
                     (None, _) => None,
                     (Some(_), None) => {
@@ -427,6 +429,23 @@ impl Serve {
                 },
             },
         })
+    }
+
+    fn vad(&self) -> Result<Option<Vad>, String> {
+        #[cfg(feature = "fake")]
+        if self.fake_level_vad {
+            if self.turn_vad.is_some() {
+                return Err(
+                    "--fake-level-vad and --turn-vad are each a voice detector: give one".into(),
+                );
+            }
+            return Ok(Some(Vad::Level));
+        }
+        Ok(self.turn_vad.as_ref().map(|model| Vad::Silero {
+            model: model.clone(),
+            #[cfg(feature = "fake")]
+            ort_dylib: self.ort_dylib.clone(),
+        }))
     }
 
     fn device(&self) -> Result<Device, String> {
@@ -889,6 +908,25 @@ mod cli {
                 ..
             }) => assert_eq!(model, PathBuf::from("s")),
             other => panic!("smart-turn: {other:?}"),
+        }
+    }
+
+    /// `--fake-level-vad` is a `fake` build's: it gives /v2 the level detector,
+    /// and is refused beside `--turn-vad` and with `--turn-gate`.
+    #[test]
+    fn the_level_detector_is_a_fake_builds_flag() {
+        let with = ["voxasr", "serve", "--model", "m", "--fake-level-vad"];
+        assert_eq!(parse(with).is_ok(), cfg!(feature = "fake"));
+        #[cfg(feature = "fake")]
+        {
+            assert_eq!(turns(&["--fake-level-vad"]).unwrap().vad, Some(Vad::Level));
+            let e = turns(&["--fake-level-vad", "--turn-vad", "v"]).unwrap_err();
+            assert!(
+                e.contains("--fake-level-vad") && e.contains("--turn-vad"),
+                "{e}"
+            );
+            let e = turns(&["--fake-level-vad", "--turn-gate", "10/90/5000"]).unwrap_err();
+            assert!(e.contains("--turn-gate"), "{e}");
         }
     }
 

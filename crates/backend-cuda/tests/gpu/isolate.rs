@@ -240,6 +240,24 @@ fn the_isolator_through_the_trait_releases_what_the_batch_run_releases() {
     same_bits(&burst, &want, "beside a stream handing 640 a second tick");
 }
 
+/// A client's message that comes a tick late leaves its stream nothing waiting on that tick: it is stepped on
+/// what it has, then catches up, and releases what isolator-batch releases at a tick's samples a tick. One gap on a
+/// tick of each parity, so one falls on the stream's step tick at 4 frames a step.
+#[test]
+fn a_stream_with_nothing_waiting_on_its_step_tick_is_still_stepped() {
+    let (ctx, _stream) = device();
+    let plans = schedule(3, 30);
+    let want = reference(&ctx, 8, &plans);
+    let join = plans[2].join;
+    let late = |i: usize, tick: usize| match (i, tick.saturating_sub(join)) {
+        (2, 10 | 21) => 0,
+        (2, 11 | 22) => 2 * TICK16,
+        _ => TICK16,
+    };
+    let (got, _) = through_trait(&ctx, 8, &plans, late);
+    same_bits(&got, &want, "with two late messages");
+}
+
 /// Seven rows for eight streams: the eighth joins after the stream leaving on tick 90 has ended, on its freed
 /// row, and releases what isolator-batch releases; a stream past the seven is refused while they are held.
 #[test]

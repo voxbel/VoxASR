@@ -41,7 +41,7 @@ Deepgram Flux's live API with end of turn, as its clients use it: Deepgram's [Fl
 - A bad parameter is HTTP 400 at the upgrade with an error body.
 - `dg-request-id` on the upgrade, equal to `Connected.request_id`, a UUID.
 - `isolate`: `true` or `false`, default `false`; VoxASR's own. With `true` the end-of-turn models hear the stream's audio through the Voice Isolator, which takes out the sound around the caller; the transcript is always of the client's audio.
-  - On a server started without `--isolator-streams`, or whose isolator has stopped, it is a bad parameter, HTTP 400.
+  - On a server started without `--isolator-streams`, or whose isolator has stopped after a failed step, which is for the rest of the server's life, it is a bad parameter, HTTP 400.
   - Past the isolator's streams, or where its time no longer fits the tick, it is refused for room, HTTP 503.
   - An isolated stream's upgrade carries `voxasr-isolate: on`; a stream that is not isolated carries no such header, whatever it asked, so a client reads the header, not its request. The header means the stream started isolated: it falls back to the client's audio if the isolator falls behind or stops, with no message to the client.
 

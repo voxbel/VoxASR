@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use cudarc::driver::CudaContext;
 use voxasr_backend_cuda::isolator::batch::bucket;
-use voxasr_backend_cuda::isolator::isolate::{DELAY16, Isolator, options};
+use voxasr_backend_cuda::isolator::isolate::{self, DELAY16, Isolator, options};
 use voxasr_backend_cuda::isolator::model::{Batch, Model, TICK16};
 use voxasr_backend_cuda::isolator::run::Dev;
 use voxasr_backend_cuda::isolator::weights::{Checkpoint, Weights};
@@ -149,6 +149,8 @@ fn serve(
     let mut lag = 0;
     let mut tick = 0;
     while done.iter().any(|d| !d) {
+        iso.end(&ended);
+        ended.clear();
         let mut new = Vec::new();
         for (i, p) in plans.iter().enumerate() {
             if p.join == tick && !open[i] && !done[i] {
@@ -177,8 +179,7 @@ fn serve(
                 handed[i] = end;
             }
         }
-        let out = iso.isolate(&new, &ended).unwrap();
-        ended.clear();
+        let out = iso.isolate(&new).unwrap();
         for c in out {
             released[c.stream as usize].extend(c.samples);
         }
@@ -200,7 +201,7 @@ fn serve(
         }
         tick += 1;
     }
-    iso.isolate(&[], &ended).unwrap();
+    iso.end(&ended);
     assert_eq!(iso.held(), 0);
     (released, lag, iso)
 }
@@ -286,6 +287,49 @@ fn an_ended_streams_row_takes_the_next_stream() {
     let want = reference(&ctx, 7, &plans);
     let (got, _) = through_trait(&ctx, 7, &plans, |_, _| TICK16);
     same_bits(&got, &want, "on seven rows");
+}
+
+/// The curve times each count at the 99th percentile of its ticks with every row in a crossfade (a key whose
+/// lanes' bucket passes its members') and leaves every row free: the capacity's streams open after it, and one more does not.
+#[test]
+fn the_curve_times_each_count_in_a_crossfade_and_leaves_every_row_free() {
+    let (ctx, _stream) = device();
+    let capacity = 8;
+    let mut iso = Isolator::open(&checkpoint(), &ctx, options(), capacity).unwrap();
+    let t = std::time::Instant::now();
+    let times = iso.curve(&[1, 4, 8]).unwrap();
+    eprintln!(
+        "the curve at 1, 4 and 8 streams: {times:?}, in {:?}",
+        t.elapsed()
+    );
+    assert_eq!(times.len(), 3);
+    assert!(times.iter().all(|t| !t.is_zero()), "{times:?}");
+    let captured = iso.captured();
+    assert!(
+        captured.iter().any(|&(_, members, lanes)| lanes > members),
+        "no crossfade timed: {captured:?}"
+    );
+    assert_eq!(iso.held(), 0);
+    assert!((0..capacity as u64).all(|s| iso.open(s)));
+    assert!(!iso.open(99));
+    assert!(iso.curve(&[1]).is_err(), "timed with streams open");
+}
+
+/// A context with cudarc's event tracking on, as a fresh one has, would record events into the isolator's graph
+/// captures and invalidate them: the isolator refuses it at open, before any capture, and opens on the context
+/// `isolate::context` makes for it.
+#[test]
+fn an_isolator_on_a_context_that_tracks_events_is_refused_at_open() {
+    let tracking = CudaContext::new(0).unwrap();
+    assert!(tracking.is_event_tracking());
+    let err = Isolator::open(&checkpoint(), &tracking, options(), 8)
+        .err()
+        .expect("refused at open")
+        .to_string();
+    assert!(err.contains("event tracking"), "{err}");
+    let ctx = isolate::context(0).unwrap();
+    let mut iso = Isolator::open(&checkpoint(), &ctx, options(), 8).unwrap();
+    iso.warm(&[1, 8]).unwrap();
 }
 
 /// A checkpoint with one byte changed is refused, naming the file.
@@ -382,9 +426,12 @@ impl Isolate for Told {
     fn open(&mut self, stream: u64) -> bool {
         self.inner.open(stream)
     }
-    fn isolate(&mut self, new: &[Chunk], ended: &[u64]) -> Result<Vec<Chunk>, String> {
-        self.ended.lock().unwrap().extend_from_slice(ended);
-        self.inner.isolate(new, ended)
+    fn end(&mut self, streams: &[u64]) {
+        self.ended.lock().unwrap().extend_from_slice(streams);
+        self.inner.end(streams);
+    }
+    fn isolate(&mut self, new: &[Chunk]) -> Result<Vec<Chunk>, String> {
+        self.inner.isolate(new)
     }
 }
 

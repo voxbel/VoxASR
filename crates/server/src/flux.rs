@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocketUpgrade};
 use axum::extract::{RawQuery, State as Extract};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use futures_util::{Sink, Stream};
 use voxasr_engine::engine;
@@ -52,8 +52,19 @@ pub(crate) async fn listen(
         Ok(lookahead) => lookahead,
         Err(r) => return refusal(&r, &request_id),
     };
+    if params.isolate && !serving.handle.isolating() {
+        s.metrics.refused("bad_request");
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "Bad Request",
+            "isolate=true needs a running isolator: start the server with --isolator-streams"
+                .into(),
+            &request_id,
+        );
+    }
     let ask = Ask {
         turn_audio: true,
+        isolate: params.isolate,
         ..Ask::default()
     };
     let (stream, live) = match connect::admit(&s, serving, lookahead, ask, "flux") {
@@ -67,6 +78,7 @@ pub(crate) async fn listen(
         pause_ms: u32::try_from(s.turns.pause.as_millis()).unwrap_or(u32::MAX),
         rescore_ms: u32::try_from(s.turns.rescore.as_millis()).unwrap_or(u32::MAX),
     });
+    let isolated = stream.isolated;
     let mut session = Session::new(setup, params, request_id.clone());
     if let Some(voice) = &stream.voice {
         session = session.with_voice(Arc::clone(voice));
@@ -79,6 +91,11 @@ pub(crate) async fn listen(
     response
         .headers_mut()
         .insert("dg-request-id", header_value(&request_id));
+    if isolated {
+        response
+            .headers_mut()
+            .insert("voxasr-isolate", HeaderValue::from_static("on"));
+    }
     response
 }
 

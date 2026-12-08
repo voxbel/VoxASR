@@ -176,6 +176,17 @@ struct Serve {
     /// streams a card holds, with voxasr-load at rising stream counts.
     #[arg(long, env = "VOXASR_NO_TICK_RULE")]
     no_tick_rule: bool,
+    /// The most /v2/listen streams with isolate=true open at once; 0 runs no
+    /// isolator, and isolate=true is refused. Above 0 the start fetches the
+    /// Voice Isolator's weights from Inworld's Hugging Face repository at a
+    /// pinned commit into --cache, and refuses a count whose isolator time
+    /// does not fit the tick.
+    #[arg(long, env = "VOXASR_ISOLATOR_STREAMS", default_value_t = 0)]
+    isolator_streams: usize,
+    /// The Voice Isolator's denoiser_realtime.safetensors, read from this
+    /// file instead of fetched: checked against the pinned size and SHA-256.
+    #[arg(long, env = "VOXASR_ISOLATOR_WEIGHTS")]
+    isolator_weights: Option<PathBuf>,
     /// State rows beyond the streams, as a share of them, a quarter unless
     /// told: with too few, a step's streams scatter over runs and the server
     /// falls behind. The cuda backend steps rows by index and holds none:
@@ -399,6 +410,11 @@ impl Serve {
             max_step_rows: self.max_step_rows,
             max_file_bytes: self.max_file_mb << 20,
             language: self.language,
+            isolator: voxasr_server::isolator::IsolatorOptions {
+                streams: self.isolator_streams,
+                weights: self.isolator_weights,
+                ..Default::default()
+            },
             turns: TurnOptions {
                 pause: Duration::from_millis(self.turn_pause_ms),
                 rescore: Duration::from_millis(self.turn_rescore_ms),
@@ -674,6 +690,15 @@ mod cli {
         );
         let o = served(&["--max-streams", "64", "--no-tick-rule"]);
         assert_eq!((o.max_streams, o.tick_rule), (Some(64), false));
+    }
+
+    #[test]
+    fn the_isolator_runs_only_when_given_streams_and_its_weights_are_fetched_unless_given() {
+        let o = served(&[]).isolator;
+        assert_eq!((o.streams, o.weights), (0, None));
+        assert_eq!(o.pin, voxasr_server::isolator::pin());
+        let o = served(&["--isolator-streams", "64", "--isolator-weights", "/w"]).isolator;
+        assert_eq!((o.streams, o.weights), (64, Some(PathBuf::from("/w"))));
     }
 
     fn word_hold(extra: &[&str]) -> Result<Holds, String> {

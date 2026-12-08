@@ -106,6 +106,7 @@ fn asking(device: Device) -> Options {
         calibration_audio: None,
         max_file_bytes: 25 << 20,
         language: None,
+        isolator: Default::default(),
         turns: Default::default(),
     }
 }
@@ -557,6 +558,7 @@ fn the_metrics_give_the_tick_rules_scale_and_admits_only_with_a_budget() {
                 points: vec![(4, ms(4))],
             },
         ],
+        isolator: None,
     };
     let groups = [(160, 10_000, 1, ms(160)), (1120, 10_000, 1, ms(1120))];
     let none = Admission::new(64, &groups, None);
@@ -1082,6 +1084,7 @@ mod sessions {
             input,
             events,
             voice: None,
+            isolated: false,
         };
         let held = Held {
             client,
@@ -1996,6 +1999,7 @@ mod drive_loop {
             input: input_tx,
             events: events_rx,
             voice: None,
+            isolated: false,
         };
         let live = Live::new(state.clone(), "test");
         let task = tokio::spawn(drive(transport, live, stream, session));

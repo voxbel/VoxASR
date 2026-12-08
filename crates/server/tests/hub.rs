@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 use voxasr_server::fetch::Timeouts;
-use voxasr_server::hub::{Fetched, Hub, Repo, Token};
+use voxasr_server::hub::{Fetched, Hub, Pinned, Repo, Token};
+use voxasr_server::isolator::{IsolatorOptions, weights};
 
 #[path = "common/hub.rs"]
 mod fake;
@@ -598,6 +599,171 @@ async fn two_fetches_at_once_fetch_each_file_once() {
     let s = setup(repo_with(|_| {}), None, None, behaviour).await;
     let (a, b) = tokio::join!(fetch(&s, "acme/asr"), fetch(&s, "acme/asr"));
     assert_eq!(a.0.unwrap(), b.0.unwrap());
+    let cdn = s.hub.seen().iter().filter(|r| r.host == "cdn").count();
+    assert_eq!(cdn, 1);
+}
+
+/// The isolator's weights: one LFS file of `inworld/voice-isolator` at `MAIN`, and its pin.
+fn isolator_repo(bytes: Vec<u8>) -> BTreeMap<String, fake::Repo> {
+    let r = fake::Repo {
+        commits: BTreeMap::from([(
+            MAIN.into(),
+            BTreeMap::from([("denoiser_realtime.safetensors".into(), File::lfs(bytes))]),
+        )]),
+        ..Default::default()
+    };
+    BTreeMap::from([("inworld/voice-isolator".into(), r)])
+}
+
+fn isolator_weights() -> Vec<u8> {
+    (0..200_000u32)
+        .map(|i| (i.wrapping_mul(2_246_822_519) >> 24) as u8)
+        .collect()
+}
+
+fn isolator_options(bytes: &[u8]) -> IsolatorOptions {
+    IsolatorOptions {
+        streams: 1,
+        weights: None,
+        pin: Pinned {
+            commit: MAIN.into(),
+            bytes: bytes.len() as u64,
+            sha256: sha256(bytes),
+            ..voxasr_server::isolator::pin()
+        },
+    }
+}
+
+/// `weights` off the runtime, against the mirror, with what it logged.
+async fn isolator_fetch(s: &Setup, options: &IsolatorOptions) -> (Result<PathBuf, String>, String) {
+    let (endpoint, cert, cache) = (s.hub.endpoint.clone(), s.hub.cert.clone(), s.cache.clone());
+    let options = options.clone();
+    tokio::task::spawn_blocking(move || {
+        let hub = move || {
+            let timeouts = Timeouts {
+                connect: Duration::from_secs(5),
+                read: Duration::from_secs(5),
+            };
+            Hub::new(&endpoint, None, vec![cert], timeouts)
+        };
+        logged(|| weights(&options, &cache, hub, &AtomicBool::new(false)))
+    })
+    .await
+    .unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_isolators_weights_are_fetched_once_and_then_served_from_the_cache() {
+    let bytes = isolator_weights();
+    let s = setup(
+        isolator_repo(bytes.clone()),
+        None,
+        None,
+        Behaviour::default(),
+    )
+    .await;
+    let options = isolator_options(&bytes);
+    let (got, _) = isolator_fetch(&s, &options).await;
+    let path = got.unwrap();
+    assert_eq!(
+        path,
+        s.cache.join(format!(
+            "models/inworld/voice-isolator/{MAIN}/denoiser_realtime.safetensors"
+        ))
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    let asked = s.hub.seen().len();
+    assert!(asked > 0);
+    let (again, log) = isolator_fetch(&s, &options).await;
+    assert_eq!(again.unwrap(), path);
+    assert_eq!(
+        s.hub.seen().len(),
+        asked,
+        "a restart asked the hub again: {log}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn isolator_weights_not_the_pins_are_refused_naming_the_file() {
+    let bytes = isolator_weights();
+    let s = setup(
+        isolator_repo(bytes.clone()),
+        None,
+        None,
+        Behaviour::default(),
+    )
+    .await;
+    let mut options = isolator_options(&bytes);
+    options.pin.sha256 = sha256(b"another file");
+    let (got, _) = isolator_fetch(&s, &options).await;
+    let err = got.unwrap_err();
+    assert!(
+        err.starts_with("the isolator: the weights: inworld/voice-isolator@")
+            && err.contains("denoiser_realtime.safetensors: SHA-256"),
+        "{err}"
+    );
+    let dir = s
+        .cache
+        .join(format!("models/inworld/voice-isolator/{MAIN}"));
+    assert!(
+        !dir.join("denoiser_realtime.safetensors").exists(),
+        "{:?}",
+        tree(&dir)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_weights_file_given_is_checked_against_the_pin_and_never_fetched() {
+    let bytes = isolator_weights();
+    let s = setup(
+        isolator_repo(bytes.clone()),
+        None,
+        None,
+        Behaviour::default(),
+    )
+    .await;
+    let dir = tempfile::tempdir().unwrap();
+    let given = dir.path().join("weights.safetensors");
+    let mut options = isolator_options(&bytes);
+    options.weights = Some(given.clone());
+
+    std::fs::write(&given, &bytes).unwrap();
+    let (got, _) = isolator_fetch(&s, &options).await;
+    assert_eq!(got.unwrap(), given);
+
+    let mut changed = bytes.clone();
+    changed[1000] ^= 1;
+    std::fs::write(&given, &changed).unwrap();
+    let (got, _) = isolator_fetch(&s, &options).await;
+    let err = got.unwrap_err();
+    assert!(
+        err.starts_with(&format!(
+            "the isolator: --isolator-weights {}: SHA-256",
+            given.display()
+        )),
+        "{err}"
+    );
+
+    std::fs::write(&given, &bytes[..1000]).unwrap();
+    let (got, _) = isolator_fetch(&s, &options).await;
+    let err = got.unwrap_err();
+    assert!(err.contains("1000 bytes"), "{err}");
+    assert!(s.hub.seen().is_empty(), "a given file fetched");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_starts_sharing_a_cache_fetch_the_isolators_weights_once() {
+    let behaviour = Behaviour {
+        trickle: Some(Duration::from_millis(2)),
+        ..Default::default()
+    };
+    let bytes = isolator_weights();
+    let s = setup(isolator_repo(bytes.clone()), None, None, behaviour).await;
+    let options = isolator_options(&bytes);
+    let (a, b) = tokio::join!(isolator_fetch(&s, &options), isolator_fetch(&s, &options));
+    let (a, b) = (a.0.unwrap(), b.0.unwrap());
+    assert_eq!(a, b);
+    assert_eq!(std::fs::read(&a).unwrap(), bytes);
     let cdn = s.hub.seen().iter().filter(|r| r.host == "cdn").count();
     assert_eq!(cdn, 1);
 }

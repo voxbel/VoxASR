@@ -20,13 +20,16 @@ pub enum Refusal {
     Stopped,
     #[error("the tick has no room for another stream in the {lookahead_ms} ms group")]
     Tick { lookahead_ms: u32 },
+    #[error("every isolated stream the isolator takes is open")]
+    IsolatorFull,
 }
 
 /// What one tick may hold, the tick rule: a load is admitted while the
 /// host's part, `a + s (b N + c R)` at scale `s` for `N` open streams and
-/// `R` rows a tick, and each group's step at its rows fit in `tick`. A
-/// group's rows are its live streams times tick over window plus its files,
-/// at most `admitted_rows` of its top.
+/// `R` rows a tick, each group's step at its rows, and the isolator's time
+/// at its open isolated streams fit in `tick`. A group's rows are its live
+/// streams times tick over window plus its files, at most `admitted_rows`
+/// of its top.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Budget {
     pub tick: Duration,
@@ -38,6 +41,10 @@ pub struct Budget {
     pub c: Duration,
     /// One a group, in the engine's group order.
     pub curves: Vec<Curve>,
+    /// The isolator's time a tick against its isolated streams, its top the
+    /// most it takes; none without an isolator. It runs beside the steps, so
+    /// adding it overstates a tick where they overlap.
+    pub isolator: Option<Curve>,
 }
 
 /// A group's step time against its rows.
@@ -65,6 +72,11 @@ impl Curve {
         }
         line(last, below, rows)
     }
+
+    /// The step's time at `rows`, as the tick rule reads it.
+    pub fn time(&self, rows: usize) -> Duration {
+        Duration::from_secs_f64(self.at(rows as f64).max(0.0))
+    }
 }
 
 /// The line through `p` and `q` at `x`; `p`'s value where they share an x.
@@ -76,15 +88,30 @@ fn line(p: (f64, f64), q: (f64, f64), x: f64) -> f64 {
 }
 
 impl Budget {
-    /// One tick's work, in seconds, with `open` streams and `rows` rows in
-    /// each group: the host's part at `scale` and each group's step.
-    fn work(&self, scale: f64, open: usize, rows: impl Iterator<Item = f64>) -> f64 {
+    /// One tick's work, in seconds, with `open` streams, `rows` rows in each
+    /// group and `isolated` isolated streams: the host's part at `scale`,
+    /// each group's step and the isolator's time.
+    fn work(
+        &self,
+        scale: f64,
+        open: usize,
+        rows: impl Iterator<Item = f64>,
+        isolated: usize,
+    ) -> f64 {
         let (mut total, mut steps) = (0.0, 0.0);
         for (curve, r) in self.curves.iter().zip(rows) {
             total += r;
             steps += curve.at(r);
         }
-        self.a.as_secs_f64() + scale * self.x(open, total) + steps
+        self.a.as_secs_f64() + scale * self.x(open, total) + steps + self.isolating(isolated)
+    }
+
+    /// The isolator's time a tick at `isolated` streams, in seconds.
+    fn isolating(&self, isolated: usize) -> f64 {
+        match (&self.isolator, isolated) {
+            (Some(c), n) if n > 0 => c.at(n as f64),
+            _ => 0.0,
+        }
     }
 
     /// b N + c R, in seconds.
@@ -126,8 +153,9 @@ fn live_rows(live: usize, tick: Duration, window: Duration) -> f64 {
 }
 
 impl State {
-    /// Whether the tick rule takes one more stream in `group`.
-    fn fits(&self, budget: &Budget, group: usize, file: bool) -> bool {
+    /// Whether the tick rule takes one more stream in `group`, isolated or
+    /// not.
+    fn fits(&self, budget: &Budget, group: usize, file: bool, isolate: bool) -> bool {
         let (live, files) = if file { (0, 1) } else { (1, 0) };
         let rows = |i: usize, g: &Group| {
             if i == group {
@@ -143,16 +171,19 @@ impl State {
             self.scale,
             self.open + 1,
             self.groups.iter().enumerate().map(|(i, g)| rows(i, g)),
+            self.isolated + usize::from(isolate),
         );
         work <= budget.tick.as_secs_f64()
     }
 }
 
-/// A place granted: the stream's id and its group's index.
+/// A place granted: the stream's id, its group's index, and whether it is
+/// counted among the isolated streams.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Place {
     pub id: u64,
     pub group: usize,
+    pub isolated: bool,
 }
 
 pub struct Admission {
@@ -167,6 +198,11 @@ struct State {
     next_id: u64,
     budget: Option<Budget>,
     scale: f64,
+    /// The most isolated streams open at once; none sets no limit.
+    isolator_streams: Option<usize>,
+    /// Isolated streams open: admitted with isolation, and not yet ended or
+    /// fallen back to the client's audio.
+    isolated: usize,
 }
 
 struct Group {
@@ -219,8 +255,28 @@ impl Admission {
                 next_id: 1,
                 budget,
                 scale: 1.0,
+                isolator_streams: None,
+                isolated: 0,
             }),
         }
+    }
+
+    /// The most isolated streams open at once, from now.
+    pub fn set_isolator_streams(&self, n: usize) {
+        self.state().isolator_streams = Some(n);
+    }
+
+    /// Isolated streams open.
+    pub fn isolated(&self) -> usize {
+        self.state().isolated
+    }
+
+    /// An isolated stream fell back to the client's audio: it is no longer
+    /// counted among the isolated, and its release is not isolated.
+    pub fn unisolate(&self) {
+        let mut s = self.state();
+        assert!(s.isolated > 0, "a fall back with no isolated stream open");
+        s.isolated -= 1;
     }
 
     /// The host's scale the tick rule (`Budget`) takes from now.
@@ -248,6 +304,7 @@ impl Admission {
                     s.scale,
                     n,
                     (0..s.groups.len()).map(|i| if i == group { rows } else { 0.0 }),
+                    0,
                 ) <= tick
         };
         // The most streams whose rows are at most `rows`.
@@ -295,8 +352,8 @@ impl Admission {
     }
 
     /// A file holds one slot and as much of its group's
-    /// capacity as it costs.
-    pub fn admit(&self, lookahead_ms: u32, file: bool) -> Result<Place, Refusal> {
+    /// capacity as it costs; an isolated stream one of the isolator's too.
+    pub fn admit(&self, lookahead_ms: u32, file: bool, isolate: bool) -> Result<Place, Refusal> {
         let mut s = self.state();
         let group = s
             .groups
@@ -308,9 +365,14 @@ impl Admission {
         }
         if s.open >= s.max {
             return Err(match &s.budget {
-                Some(budget) if !s.fits(budget, group, file) => Refusal::Tick { lookahead_ms },
+                Some(budget) if !s.fits(budget, group, file, isolate) => {
+                    Refusal::Tick { lookahead_ms }
+                }
                 _ => Refusal::Full,
             });
+        }
+        if isolate && s.isolator_streams.is_some_and(|n| s.isolated >= n) {
+            return Err(Refusal::IsolatorFull);
         }
         let g = &s.groups[group];
         let cost = g.cost(file);
@@ -320,7 +382,7 @@ impl Admission {
         let idle_file = file && s.open == 0;
         if let Some(budget) = &s.budget
             && !idle_file
-            && !s.fits(budget, group, file)
+            && !s.fits(budget, group, file, isolate)
         {
             return Err(Refusal::Tick { lookahead_ms });
         }
@@ -329,15 +391,26 @@ impl Admission {
         g.open += 1;
         g.files += usize::from(file);
         s.open += 1;
+        s.isolated += usize::from(isolate);
         let id = s.next_id;
         s.next_id += 1;
-        Ok(Place { id, group })
+        Ok(Place {
+            id,
+            group,
+            isolated: isolate,
+        })
     }
 
-    /// A stream admitted to `group`, a file or not, has ended.
-    pub fn release(&self, group: usize, file: bool) {
+    /// A stream admitted to `group`, a file or not, has ended, still counted
+    /// among the isolated or not.
+    pub fn release(&self, group: usize, file: bool, isolated: bool) {
         let mut s = self.state();
         let open = s.open;
+        assert!(
+            !isolated || s.isolated > 0,
+            "an isolated release with no isolated stream open"
+        );
+        s.isolated -= usize::from(isolated);
         let g = &mut s.groups[group];
         let cost = g.cost(file);
         assert!(
@@ -407,17 +480,21 @@ impl Fit {
         }
     }
 
-    /// A tick at `at` that took `took` with `open` streams open and
-    /// `stepped` rows in each group; the scale over the ticks kept.
+    /// A tick at `at` that took `took` with `open` streams open, `stepped`
+    /// rows in each group and `isolated` streams in the isolator's job; the
+    /// scale over the ticks kept. The isolator's time is modelled as the
+    /// steps are, and the part left is the host's, floored at 0 on a tick
+    /// with isolated streams.
     pub(crate) fn add(
         &mut self,
         at: Instant,
         open: usize,
         stepped: &[(usize, usize)],
+        isolated: usize,
         took: Duration,
     ) -> f64 {
         let b = &self.budget;
-        let mut steps = 0.0;
+        let mut steps = b.isolating(isolated);
         let mut rows = 0;
         for &(group, r) in stepped {
             steps += b.curves[group].at(r as f64);
@@ -428,7 +505,11 @@ impl Fit {
         self.ticks.push_back(Ticked {
             at,
             x,
-            u: took.as_secs_f64() - steps - a,
+            u: match isolated {
+                0 => took.as_secs_f64() - steps - a,
+                // The isolator runs beside the steps, so a tick can take less than their sum.
+                _ => (took.as_secs_f64() - steps - a).max(0.0),
+            },
             modelled: steps + a + x,
         });
         while self
@@ -468,15 +549,15 @@ mod tests {
     #[test]
     fn a_connect_past_the_slots_or_the_group_is_refused_and_counts_stay() {
         let a = admission();
-        assert_eq!(a.admit(160, false).map(|p| p.group), Ok(0));
-        assert_eq!(a.admit(160, false).map(|p| p.group), Ok(0));
+        assert_eq!(a.admit(160, false, false).map(|p| p.group), Ok(0));
+        assert_eq!(a.admit(160, false, false).map(|p| p.group), Ok(0));
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 })
         );
         assert_eq!(a.open(), (2, vec![2, 0]));
-        assert_eq!(a.admit(560, false).map(|p| p.group), Ok(1));
-        assert_eq!(a.admit(560, false), Err(Refusal::Full));
+        assert_eq!(a.admit(560, false, false).map(|p| p.group), Ok(1));
+        assert_eq!(a.admit(560, false, false), Err(Refusal::Full));
         assert_eq!(a.open(), (3, vec![2, 1]));
     }
 
@@ -484,7 +565,7 @@ mod tests {
     fn an_unloaded_lookahead_is_refused() {
         let a = admission();
         assert_eq!(
-            a.admit(80, false),
+            a.admit(80, false, false),
             Err(Refusal::NoLookahead { lookahead_ms: 80 })
         );
         assert_eq!(a.open(), (0, vec![0, 0]));
@@ -493,44 +574,44 @@ mod tests {
     #[test]
     fn draining_refuses_every_connect_and_leaves_open_streams() {
         let a = admission();
-        a.admit(160, false).unwrap();
+        a.admit(160, false, false).unwrap();
         a.drain();
-        assert_eq!(a.admit(560, false), Err(Refusal::Draining));
+        assert_eq!(a.admit(560, false, false), Err(Refusal::Draining));
         assert_eq!(a.open(), (1, vec![1, 0]));
-        a.release(0, false);
-        assert_eq!(a.admit(160, false), Err(Refusal::Draining));
+        a.release(0, false, false);
+        assert_eq!(a.admit(160, false, false), Err(Refusal::Draining));
     }
 
     #[test]
     fn a_file_takes_a_slot_and_its_speed_up_of_its_groups_capacity() {
         let a = Admission::new(20, &[(160, 10, 8, ms(160)), (1120, 60, 56, ms(1120))], None);
         for _ in 0..3 {
-            a.admit(160, false).unwrap();
+            a.admit(160, false, false).unwrap();
         }
         assert_eq!(
-            a.admit(160, true),
+            a.admit(160, true, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 }),
             "7 of 10 left, and a file costs 8"
         );
         assert_eq!(
-            a.admit(160, false).map(|p| p.group),
+            a.admit(160, false, false).map(|p| p.group),
             Ok(0),
             "a live connect still fits"
         );
-        a.release(0, false);
-        a.release(0, false);
-        assert_eq!(a.admit(160, true).map(|p| p.group), Ok(0), "8 left");
+        a.release(0, false, false);
+        a.release(0, false, false);
+        assert_eq!(a.admit(160, true, false).map(|p| p.group), Ok(0), "8 left");
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 })
         );
         assert_eq!(a.open(), (3, vec![3, 0]), "streams, the file one of them");
-        a.release(0, true);
+        a.release(0, true, false);
         for _ in 0..8 {
-            a.admit(160, false).unwrap();
+            a.admit(160, false, false).unwrap();
         }
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 }),
             "the file gave back its 8 and no more"
         );
@@ -541,24 +622,24 @@ mod tests {
         let a = Admission::new(8, &[(160, 4, 8, ms(160)), (560, 0, 28, ms(560))], None);
         assert_eq!(a.costs(), [(160, 4, 4), (560, 0, 1)]);
         assert_eq!(
-            a.admit(160, true).map(|p| p.group),
+            a.admit(160, true, false).map(|p| p.group),
             Ok(0),
             "an idle group of 4 runs one file"
         );
         assert_eq!(
-            a.admit(160, true),
+            a.admit(160, true, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 })
         );
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 })
         );
-        a.release(0, true);
+        a.release(0, true, false);
         for _ in 0..4 {
-            a.admit(160, false).unwrap();
+            a.admit(160, false, false).unwrap();
         }
         assert_eq!(
-            a.admit(560, true),
+            a.admit(560, true, false),
             Err(Refusal::GroupFull { lookahead_ms: 560 }),
             "a group with no capacity takes no file"
         );
@@ -567,22 +648,145 @@ mod tests {
     #[test]
     fn a_file_holds_one_slot_and_is_refused_while_draining() {
         let a = Admission::new(2, &[(1120, 60, 56, ms(1120))], None);
-        a.admit(1120, true).unwrap();
-        a.admit(1120, false).unwrap();
-        assert_eq!(a.admit(1120, false), Err(Refusal::Full));
-        a.release(0, false);
+        a.admit(1120, true, false).unwrap();
+        a.admit(1120, false, false).unwrap();
+        assert_eq!(a.admit(1120, false, false), Err(Refusal::Full));
+        a.release(0, false, false);
         a.drain();
-        assert_eq!(a.admit(1120, true), Err(Refusal::Draining));
+        assert_eq!(a.admit(1120, true, false), Err(Refusal::Draining));
     }
 
     #[test]
     fn a_place_comes_back_when_its_stream_ends() {
         let a = admission();
-        let ids: Vec<u64> = (0..2).map(|_| a.admit(160, false).unwrap().id).collect();
-        a.release(0, false);
-        let again = a.admit(160, false).unwrap();
+        let ids: Vec<u64> = (0..2)
+            .map(|_| a.admit(160, false, false).unwrap().id)
+            .collect();
+        a.release(0, false, false);
+        let again = a.admit(160, false, false).unwrap();
         assert!(!ids.contains(&again.id), "ids are not reused");
         assert_eq!(a.open(), (2, vec![2, 0]));
+    }
+
+    #[test]
+    fn isolated_streams_are_admitted_up_to_the_isolators_streams() {
+        let a = Admission::new(10, &[(160, 10, 1, ms(160))], None);
+        a.set_isolator_streams(2);
+        let p = a.admit(160, false, true).unwrap();
+        assert!(p.isolated);
+        a.admit(160, false, true).unwrap();
+        assert_eq!(a.admit(160, false, true), Err(Refusal::IsolatorFull));
+        assert!(
+            !a.admit(160, false, false).unwrap().isolated,
+            "a stream without isolation still fits"
+        );
+        assert_eq!((a.open().0, a.isolated()), (3, 2));
+        a.release(0, false, true);
+        assert_eq!(a.isolated(), 1);
+        assert!(a.admit(160, false, true).is_ok());
+    }
+
+    #[test]
+    fn with_no_isolator_streams_set_isolation_is_not_limited() {
+        let a = Admission::new(3, &[(160, 3, 1, ms(160))], None);
+        for _ in 0..3 {
+            a.admit(160, false, true).unwrap();
+        }
+        assert_eq!(a.admit(160, false, true), Err(Refusal::Full));
+        assert_eq!(a.isolated(), 3);
+    }
+
+    /// `budget()`'s 160 ms group alone with an isolator of 1 ms a stream: N
+    /// streams step N/8 rows, and the tick holds 1.9 + 0.2875 N ms and the
+    /// isolator's ms.
+    fn isolating() -> Admission {
+        let a = budgeted(
+            10_000,
+            Budget {
+                isolator: Some(Curve {
+                    top: 64,
+                    points: vec![(10, ms(10))],
+                }),
+                ..budget()
+            },
+        );
+        a.set_isolator_streams(64);
+        a
+    }
+
+    #[test]
+    fn an_isolated_stream_is_admitted_only_where_its_isolator_time_fits_too() {
+        let a = isolating();
+        // 1.9 + 1.2875 N <= 20: 14.
+        assert_eq!(
+            fill(&a, 160, false, true),
+            (14, Refusal::Tick { lookahead_ms: 160 })
+        );
+        assert_eq!(a.isolated(), 14);
+    }
+
+    /// A stream asking for isolation counts its own isolator time: at 2 ms an
+    /// isolated stream, after 7 an 8th isolated one is 1.9 + 0.2875 x 8 + 16
+    /// = 20.2 ms and refused, where an 8th without isolation is 18.2 ms.
+    #[test]
+    fn a_stream_asking_for_isolation_counts_its_own_isolator_time() {
+        let a = budgeted(
+            10_000,
+            Budget {
+                isolator: Some(Curve {
+                    top: 64,
+                    points: vec![(10, ms(20))],
+                }),
+                ..budget()
+            },
+        );
+        a.set_isolator_streams(64);
+        assert_eq!(
+            fill(&a, 160, false, true),
+            (7, Refusal::Tick { lookahead_ms: 160 })
+        );
+        assert!(!a.admit(160, false, false).unwrap().isolated);
+    }
+
+    #[test]
+    fn a_stream_without_isolation_is_refused_where_isolated_streams_fill_the_tick() {
+        let a = isolating();
+        for _ in 0..14 {
+            a.admit(160, false, true).unwrap();
+        }
+        // 1.9 + 0.2875 x 15 + 14 = 20.2 ms.
+        assert_eq!(
+            a.admit(160, false, false),
+            Err(Refusal::Tick { lookahead_ms: 160 })
+        );
+        a.release(0, false, true);
+        // 1.9 + 0.2875 x 14 + 13 = 18.9 ms.
+        assert!(!a.admit(160, false, false).unwrap().isolated);
+        // Without the isolator's curve the same 14 streams leave room for 62.
+        let plain = budgeted(10_000, budget());
+        assert_eq!(
+            fill(&plain, 160, false, false),
+            (62, Refusal::Tick { lookahead_ms: 160 })
+        );
+    }
+
+    #[test]
+    fn the_isolated_count_falls_once_at_a_fall_back_and_once_at_an_end() {
+        let a = Admission::new(10, &[(160, 10, 1, ms(160))], None);
+        a.set_isolator_streams(4);
+        let fell = a.admit(160, false, true).unwrap();
+        let ends = a.admit(160, false, true).unwrap();
+        assert_eq!(a.isolated(), 2);
+        a.unisolate();
+        assert_eq!(a.isolated(), 1, "the fall back");
+        a.release(fell.group, false, false);
+        assert_eq!(
+            (a.open().0, a.isolated()),
+            (1, 1),
+            "its end counts it no more"
+        );
+        a.release(ends.group, false, ends.isolated);
+        assert_eq!((a.open().0, a.isolated()), (0, 0));
     }
 
     /// A 160 ms group whose step costs 1 ms a row to 8 rows and 0.5 ms a
@@ -604,6 +808,7 @@ mod tests {
                     points: vec![(4, ms(4))],
                 },
             ],
+            isolator: None,
         }
     }
 
@@ -616,10 +821,10 @@ mod tests {
     }
 
     /// Admits `lookahead_ms` streams until a refusal; how many and the refusal.
-    fn fill(a: &Admission, lookahead_ms: u32, file: bool) -> (usize, Refusal) {
+    fn fill(a: &Admission, lookahead_ms: u32, file: bool, isolate: bool) -> (usize, Refusal) {
         let mut n = 0;
         loop {
-            match a.admit(lookahead_ms, file) {
+            match a.admit(lookahead_ms, file, isolate) {
                 Ok(_) => n += 1,
                 Err(e) => return (n, e),
             }
@@ -688,13 +893,14 @@ mod tests {
                 },
                 fixed_cost(),
             ],
+            isolator: None,
         };
         let a = budgeted(100_000, budget);
         for _ in 0..112 {
-            a.admit(1120, false).unwrap();
+            a.admit(1120, false, false).unwrap();
         }
         assert_eq!(
-            fill(&a, 160, false),
+            fill(&a, 160, false, false),
             (1131, Refusal::Tick { lookahead_ms: 160 })
         );
     }
@@ -704,7 +910,7 @@ mod tests {
         // 1.9 + 0.1 N + 0.5 N/8 + N/8 ms: 19.725 at 62 streams, 20.0125 at 63.
         let a = budgeted(10_000, budget());
         assert_eq!(
-            fill(&a, 160, false),
+            fill(&a, 160, false, false),
             (62, Refusal::Tick { lookahead_ms: 160 })
         );
         assert_eq!(a.open(), (62, vec![62, 0]), "the refusal took nothing");
@@ -716,24 +922,24 @@ mod tests {
         // 11.1 + 0.12679 M ms: 19.975 at 70, 20.10 at 71.
         let a = budgeted(10_000, budget());
         for _ in 0..32 {
-            a.admit(160, false).unwrap();
+            a.admit(160, false, false).unwrap();
         }
         assert_eq!(
-            fill(&a, 1120, false),
+            fill(&a, 1120, false, false),
             (70, Refusal::Tick { lookahead_ms: 1120 })
         );
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::Tick { lookahead_ms: 160 }),
             "20.26 ms with one more at 160 ms"
         );
-        a.release(1, false);
+        a.release(1, false, false);
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::Tick { lookahead_ms: 160 }),
             "a 160 ms stream costs more than the 1120 ms one gone: 20.14 ms"
         );
-        assert!(a.admit(1120, false).is_ok());
+        assert!(a.admit(1120, false, false).is_ok());
     }
 
     #[test]
@@ -743,19 +949,19 @@ mod tests {
         // files, 20.9 at 12.
         let a = budgeted(10_000, budget());
         for _ in 0..8 {
-            a.admit(160, false).unwrap();
+            a.admit(160, false, false).unwrap();
         }
         assert_eq!(
-            fill(&a, 160, true),
+            fill(&a, 160, true, false),
             (11, Refusal::Tick { lookahead_ms: 160 })
         );
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::Tick { lookahead_ms: 160 }),
             "a live stream's eighth of a row: 20.025 ms"
         );
-        a.release(0, true);
-        assert!(a.admit(160, false).is_ok(), "a file's row back");
+        a.release(0, true, false);
+        assert!(a.admit(160, false, false).is_ok(), "a file's row back");
     }
 
     #[test]
@@ -769,15 +975,16 @@ mod tests {
                 top: 9,
                 points: vec![(9, ms(1))],
             }],
+            isolator: None,
         };
         let a = Admission::new(100, &[(160, 100, 1, ms(160))], Some(budget));
         assert_eq!(
-            fill(&a, 160, true),
+            fill(&a, 160, true, false),
             (6, Refusal::Tick { lookahead_ms: 160 }),
             "a seventh file is past a top of 9 less its root, 6 rows, though the tick has room"
         );
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::Tick { lookahead_ms: 160 }),
             "an eighth of a row past the top"
         );
@@ -789,20 +996,20 @@ mod tests {
         b.a = ms(25);
         let a = budgeted(10_000, b);
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::Tick { lookahead_ms: 160 }),
             "a live stream is held to the rule on an idle server"
         );
         assert!(
-            a.admit(1120, true).is_ok(),
+            a.admit(1120, true, false).is_ok(),
             "the tick's fixed part alone is 25 ms"
         );
         assert_eq!(
-            a.admit(1120, true),
+            a.admit(1120, true, false),
             Err(Refusal::Tick { lookahead_ms: 1120 })
         );
-        a.release(1, true);
-        assert!(a.admit(160, true).is_ok(), "idle again");
+        a.release(1, true, false);
+        assert!(a.admit(160, true, false).is_ok(), "idle again");
     }
 
     #[test]
@@ -817,12 +1024,12 @@ mod tests {
                 ..b
             }),
         );
-        a.admit(160, true).unwrap();
+        a.admit(160, true, false).unwrap();
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::GroupFull { lookahead_ms: 160 })
         );
-        a.release(0, true);
+        a.release(0, true, false);
         let a = Admission::new(
             1,
             &[(160, 4, 1, ms(160))],
@@ -832,18 +1039,18 @@ mod tests {
                 ..budget()
             }),
         );
-        a.admit(160, true).unwrap();
+        a.admit(160, true, false).unwrap();
         // At the slots with the rule failing too, the refusal is the rule's.
         assert_eq!(
-            a.admit(160, false),
+            a.admit(160, false, false),
             Err(Refusal::Tick { lookahead_ms: 160 })
         );
         assert_eq!(
-            a.admit(80, false),
+            a.admit(80, false, false),
             Err(Refusal::NoLookahead { lookahead_ms: 80 })
         );
         a.drain();
-        assert_eq!(a.admit(160, false), Err(Refusal::Draining));
+        assert_eq!(a.admit(160, false, false), Err(Refusal::Draining));
     }
 
     /// At the slots, a connect the rule would take is refused as full, and
@@ -854,14 +1061,14 @@ mod tests {
         // 62 streams of 160 ms alone fit the tick (admits_is_each_group_alone...).
         let a = budgeted(62, budget());
         assert_eq!(
-            fill(&a, 160, false),
+            fill(&a, 160, false, false),
             (62, Refusal::Tick { lookahead_ms: 160 })
         );
         let a = budgeted(61, budget());
-        assert_eq!(fill(&a, 160, false), (61, Refusal::Full));
+        assert_eq!(fill(&a, 160, false, false), (61, Refusal::Full));
         let a = budgeted(63, budget());
         assert_eq!(
-            fill(&a, 160, false),
+            fill(&a, 160, false, false),
             (62, Refusal::Tick { lookahead_ms: 160 })
         );
     }
@@ -873,7 +1080,7 @@ mod tests {
         a.set_scale(2.0);
         assert_eq!(a.scale(), 2.0);
         assert_eq!(
-            fill(&a, 160, false),
+            fill(&a, 160, false, false),
             (40, Refusal::Tick { lookahead_ms: 160 })
         );
     }
@@ -888,7 +1095,7 @@ mod tests {
         );
         a.set_scale(2.0);
         assert_eq!((a.admits(0), a.admits(1)), (Some(40), Some(76)));
-        a.admit(160, false).unwrap();
+        a.admit(160, false, false).unwrap();
         assert_eq!(a.admits(1), Some(76), "with nothing else open");
         assert_eq!(admission().admits(0), None, "no budget");
     }
@@ -902,7 +1109,7 @@ mod tests {
         (0..groups.len())
             .map(|group| {
                 let a = Admission::new(100_000, groups, Some(budget.clone()));
-                let (n, e) = fill(&a, groups[group].0, false);
+                let (n, e) = fill(&a, groups[group].0, false, false);
                 assert_eq!(
                     e,
                     Refusal::Tick {
@@ -935,6 +1142,7 @@ mod tests {
                     points: vec![(10, ms(5))],
                 },
             ],
+            isolator: None,
         };
         let groups = [(160, 100_000, 1, ms(160)), (560, 100_000, 1, ms(160))];
         assert_eq!(admits_what_admit_lets_in(budget, &groups), [80, 96]);
@@ -955,6 +1163,7 @@ mod tests {
                     top,
                     points: vec![(top, Duration::ZERO)],
                 }],
+                isolator: None,
             };
             assert_eq!(
                 admits_what_admit_lets_in(budget, &[(80, 100_000, 1, ms(80))]),
@@ -983,6 +1192,7 @@ mod tests {
                     (390, ms(40)),
                 ],
             }],
+            isolator: None,
         };
         assert_eq!(
             admits_what_admit_lets_in(budget, &[(160, 100_000, 1, ms(160))]),
@@ -1003,6 +1213,7 @@ mod tests {
                 top: 19,
                 points: vec![(19, ms(1))],
             }],
+            isolator: None,
         };
         assert_eq!(
             admits_what_admit_lets_in(budget, &[(80, 100_000, 1, ms(80))]),
@@ -1023,6 +1234,7 @@ mod tests {
                 top: 100,
                 points: vec![(10, ms(1)), (11, us(33_500)), (20, ms(5)), (30, ms(40))],
             }],
+            isolator: None,
         };
         assert_eq!(
             admits_what_admit_lets_in(budget, &[(160, 100_000, 1, ms(160))]),
@@ -1035,7 +1247,7 @@ mod tests {
         let a = Admission::new(100, &[(160, 64, 8, ms(160))], None);
         a.set_scale(100.0);
         assert_eq!(
-            fill(&a, 160, false),
+            fill(&a, 160, false, false),
             (64, Refusal::GroupFull { lookahead_ms: 160 })
         );
     }
@@ -1062,6 +1274,7 @@ mod tests {
                     points: vec![(10, ms(2))],
                 },
             ],
+            isolator: None,
         }
     }
 
@@ -1072,7 +1285,60 @@ mod tests {
     // 200 streams and 20 rows in group 0: the curve 10 ms, b N + c R 4 ms,
     // modelled work 15 ms, over a quarter of the tick.
     fn busy(f: &mut Fit, at: Instant, took_ms: f64) -> f64 {
-        f.add(at, 200, &[(0, 20)], Duration::from_secs_f64(took_ms / 1e3))
+        f.add(
+            at,
+            200,
+            &[(0, 20)],
+            0,
+            Duration::from_secs_f64(took_ms / 1e3),
+        )
+    }
+
+    #[test]
+    fn a_tick_taking_a_the_steps_and_the_isolators_time_fits_a_scale_of_one() {
+        let mut f = Fit::new(Budget {
+            isolator: Some(Curve {
+                top: 64,
+                points: vec![(32, ms(6))],
+            }),
+            ..fit_budget()
+        });
+        // 200 streams and 20 rows: the curve 10 ms and a 1 ms; 32 isolated
+        // streams 6 ms.
+        let took = ms(10) + ms(1) + ms(6);
+        let t = Instant::now();
+        let s = (0..10)
+            .map(|i| f.add(t + ms(20) * i, 200, &[(0, 20)], 32, took))
+            .last()
+            .unwrap();
+        assert_eq!(s, 1.0);
+        // The same ticks with the isolator unmodelled read its 6 ms as the
+        // host's: 6 / 4.
+        let s = fit().add(t, 200, &[(0, 20)], 0, took);
+        assert!(close(s, 1.5), "{s}");
+    }
+
+    /// Two ticks, 16 ms over the model and 4 ms under it, at a host part of
+    /// 4 ms: without isolated streams the one under counts against the
+    /// scale, (64 - 16) / 32; with them it is floored at 0, 64 / 32.
+    #[test]
+    fn a_tick_under_its_model_is_floored_at_0_only_with_isolated_streams() {
+        let t = Instant::now();
+        let mut plain = fit();
+        plain.add(t, 200, &[(0, 20)], 0, ms(10) + ms(1) + ms(16));
+        let s = plain.add(t + ms(20), 200, &[(0, 20)], 0, ms(10) + ms(1) - ms(4));
+        assert!(close(s, 1.5), "{s}");
+        let mut isolating = Fit::new(Budget {
+            isolator: Some(Curve {
+                top: 64,
+                points: vec![(32, ms(6))],
+            }),
+            ..fit_budget()
+        });
+        let busy = ms(10) + ms(1) + ms(6);
+        isolating.add(t, 200, &[(0, 20)], 32, busy + ms(16));
+        let s = isolating.add(t + ms(20), 200, &[(0, 20)], 32, busy - ms(4));
+        assert!(close(s, 2.0), "{s}");
     }
 
     #[test]
@@ -1100,7 +1366,7 @@ mod tests {
             let t = Instant::now();
             // 10 streams, 2 rows: at most 1 + 0.3 + 1 ms of modelled work.
             let s = (0..10)
-                .map(|i| f.add(t + ms(20) * i, 10, &[(group, 2)], ms(15)))
+                .map(|i| f.add(t + ms(20) * i, 10, &[(group, 2)], 0, ms(15)))
                 .last()
                 .unwrap();
             assert_eq!(s, 1.0, "group {group}");
@@ -1112,7 +1378,7 @@ mod tests {
         let mut f = fit();
         // 400 streams and 2 rows: the curve 1 ms and a 1 ms, under a quarter
         // of the tick; b N + c R 4.2 ms takes it to 6.2 ms.
-        let s = f.add(Instant::now(), 400, &[(0, 2)], us(10_400));
+        let s = f.add(Instant::now(), 400, &[(0, 2)], 0, us(10_400));
         assert!(close(s, 2.0), "(10.4 - 1 - 1) / 4.2: {s}");
     }
 

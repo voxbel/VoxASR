@@ -49,6 +49,8 @@ pub struct Rule {
     pub cores: usize,
     /// Each group's lookahead and curve, in the engine's group order.
     pub curves: Vec<(u32, Curve)>,
+    /// The isolator's time a tick against its open streams; None without one.
+    pub isolator: Option<Curve>,
 }
 
 impl Rule {
@@ -61,6 +63,7 @@ impl Rule {
             c: Duration::from_nanos(C_NS / n),
             cores,
             curves,
+            isolator: None,
         }
     }
 
@@ -71,6 +74,7 @@ impl Rule {
             b: self.b,
             c: self.c,
             curves: self.curves.iter().map(|(_, c)| c.clone()).collect(),
+            isolator: self.isolator.clone(),
         }
     }
 }
@@ -111,6 +115,12 @@ impl std::fmt::Display for Sizing {
                 write!(f, " {rows}:{}", ms(*t))?;
             }
         }
+        if let Some(curve) = &r.isolator {
+            f.write_str("; isolator:")?;
+            for (streams, t) in &curve.points {
+                write!(f, " {streams}:{}", ms(*t))?;
+            }
+        }
         Ok(())
     }
 }
@@ -131,6 +141,26 @@ pub fn curve_rows(top: usize) -> Vec<usize> {
         rows.push(top);
     }
     rows
+}
+
+/// The isolated counts the isolator's curve is timed at: one, each doubling
+/// from 8 below `n`, and `n`.
+pub fn isolator_counts(n: usize) -> Vec<usize> {
+    let mut counts = vec![1];
+    counts.extend(std::iter::successors(Some(8usize), |c| c.checked_mul(2)).take_while(|&c| c < n));
+    if n > 1 {
+        counts.push(n);
+    }
+    counts
+}
+
+/// The most isolated streams, counting up from one, whose isolator time with
+/// `a` fits `tick`, up to the curve's top.
+pub fn isolator_most(curve: &Curve, a: Duration, tick: Duration) -> usize {
+    (1..=curve.top)
+        .take_while(|&n| a + curve.time(n) <= tick)
+        .last()
+        .unwrap_or(0)
 }
 
 /// The most rows one step of each group runs, as the engine caps it.

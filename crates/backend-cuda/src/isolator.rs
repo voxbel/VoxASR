@@ -11,6 +11,7 @@ pub mod check_fir;
 pub mod check_stream;
 pub mod fir;
 pub mod fp8;
+pub mod isolate;
 pub mod levels;
 pub mod model;
 pub mod run;

@@ -121,6 +121,28 @@ pub fn plan(members: &[Member], count: usize, windows: bool) -> Plan {
     }
 }
 
+/// Every step size a graphed batch of `capacity` rows stepping at most `frames` frames can run with a members'
+/// bucket that `members` falls in: (frames, members' bucket, lanes' bucket) for each frames count and each lanes'
+/// bucket its members reach, any of them in a crossfade (with `windows`) adding a second lane.
+pub fn keys(
+    capacity: usize,
+    frames: usize,
+    windows: bool,
+    members: usize,
+) -> Vec<(usize, usize, usize)> {
+    let bm = bucket(members.min(capacity), capacity);
+    let mut keys = std::collections::BTreeSet::new();
+    for n in (1..=capacity).filter(|&n| bucket(n, capacity) == bm) {
+        let most = if windows { 2 * n } else { n };
+        for nl in n..=most {
+            for count in 1..=frames {
+                keys.insert((count, bm, bucket(nl, 2 * capacity)));
+            }
+        }
+    }
+    keys.into_iter().collect()
+}
+
 /// The smallest bucket that holds `n`: one, a multiple of the encoder's SPACING (backend.rs), or `most`.
 pub fn bucket(n: usize, most: usize) -> usize {
     use crate::backend::SPACING;

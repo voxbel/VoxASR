@@ -361,12 +361,12 @@ python -I tools/eot/auc.py score --items items.jsonl --probs probs.jsonl
 
 The rows of [End of turn on eot-bench](#end-of-turn-on-eot-bench), as `tools/eot/fetch.py` writes them. Each scorer ran every row twice on one server, isolation off and on, 32 rows at a time. The difference is on less off, over the same rows. Its 95% interval is the 2.5th and 97.5th percentiles over 10,000 draws of the rows with replacement, each drawn row bringing its result in both runs:
 
-| Scorer and setting | false ends off | on | difference | misses off | on | difference | shift latency p50 off, on ms | p90 off, on ms |
-|---|---|---|---|---|---|---|---|---|
-| `silence`, 1,200 ms | 5.3% | 5.0% | -0.35 points (-0.63 to -0.09) | 3.1% | 3.1% | 0.00 points (0.00 to 0.00) | 1256, 1352 | 1732, 1732 |
-| `smart-turn`, 0.7 | 24.8% | 22.0% | -2.82 points (-4.07 to -1.61) | 12.4% | 12.9% | +0.52 points (-0.40 to +1.39) | 268, 332 | 848, 876 |
+| Scorer and setting | false ends off | on | difference | cut-ins a minute off, on | misses off | on | difference | shift latency p50 off, on ms | p90 off, on ms |
+|---|---|---|---|---|---|---|---|---|---|
+| `silence`, 1,200 ms | 5.3% | 5.0% | -0.35 points (-0.63 to -0.09) | 0.11, 0.15 | 3.1% | 3.1% | 0.00 points (0.00 to 0.00) | 1256, 1352 | 1732, 1732 |
+| `smart-turn`, 0.7 | 24.8% | 22.0% | -2.82 points (-4.07 to -1.61) | 0.91, 1.43 | 12.4% | 12.9% | +0.52 points (-0.40 to +1.39) | 268, 332 | 848, 876 |
 
-The isolator releases each sample at most 108 ms after it arrives: the analysis frame and its read-ahead, the resampling filters and two ticks. The shift latency's p50 shows it, 96 ms later with `silence` and 64 ms with `smart-turn`.
+The isolator releases each sample at most 108 ms after it arrives: the analysis frame and its read-ahead, the resampling filters and two ticks. The shift latency's p50 shows it, 96 ms later with `silence` and 64 ms with `smart-turn`. The same lag moves some ends of turn out of the pause and into the speech that resumes it, where they count as cut-ins.
 
 ```sh
 docker run -d --gpus all --network host --ulimit nofile=65536:65536 -v <cache>:/cache voxasr \

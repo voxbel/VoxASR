@@ -126,6 +126,15 @@ def server(binary, tmp_path_factory):
 
 
 @pytest.fixture(scope="session")
+def flux_server(binary, tmp_path_factory):
+    """For /v2/listen: the level detector, which hears the tone as speech."""
+    work = tmp_path_factory.mktemp("flux")
+    proc, log, s = _start(binary, work, ["--fake-level-vad"], False, None)
+    yield s
+    _stop(proc, log)
+
+
+@pytest.fixture(scope="session")
 def realtime_server(binary, tmp_path_factory):
     """For Realtime clients that wait for the server to close: a short idle timeout."""
     work = tmp_path_factory.mktemp("realtime")

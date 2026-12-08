@@ -28,10 +28,11 @@ async def stream(server: Server) -> list[stt.SpeechEvent]:
         return events
 
 
-# The server's own /v2 tests end a turn at 600 ms of pause; the stream's silence runs well past it.
+# The server's own /v2 tests end a turn at 600 ms of pause. The silence runs well past it and short of the
+# server's default 5,000 ms, so an end of speech can only come from the timeout STTv2 sends.
 EOT_TIMEOUT_MS = 600
 TONE_S = 1.0
-SILENCE_S = 10.0
+SILENCE_S = 3.0
 
 
 async def stream_v2(server: Server, deadline_s: float) -> list[stt.SpeechEvent]:

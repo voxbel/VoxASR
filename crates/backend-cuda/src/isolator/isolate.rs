@@ -165,18 +165,9 @@ impl Isolator {
         Ok(out)
     }
 
-    /// One batch tick: at most a tick's samples of each stream with any waiting.
+    /// One batch tick over every stream held: at most a tick's samples of each.
     fn step(&mut self) -> Res<Vec<Chunk>> {
-        let mut ids = Vec::new();
-        let mut pushed: Vec<(usize, Vec<f32>)> = Vec::new();
-        for (&id, (row, waiting)) in &mut self.streams {
-            if waiting.is_empty() {
-                continue;
-            }
-            let n = waiting.len().min(TICK16);
-            ids.push(id);
-            pushed.push((*row, waiting.drain(..n).collect()));
-        }
+        let (ids, pushed) = take(&mut self.streams);
         if pushed.is_empty() {
             return Ok(Vec::new());
         }
@@ -188,6 +179,19 @@ impl Isolator {
             .map(|(stream, samples)| Chunk { stream, samples })
             .collect())
     }
+}
+
+/// Each stream's push this tick, in the streams' order: at most a tick's samples of what waits, and an empty push
+/// for one with none waiting. A stream not pushed is not stepped, so one whose client's message came late would
+/// miss its step tick and hold more frames on its next than a step takes.
+fn take(streams: &mut BTreeMap<u64, (usize, VecDeque<f32>)>) -> (Vec<u64>, Vec<(usize, Vec<f32>)>) {
+    streams
+        .iter_mut()
+        .map(|(&id, (row, waiting))| {
+            let n = waiting.len().min(TICK16);
+            (id, (*row, waiting.drain(..n).collect()))
+        })
+        .unzip()
 }
 
 impl Isolate for Isolator {
@@ -266,7 +270,7 @@ unsafe impl Send for Isolator {}
 mod tests {
     use std::time::Duration;
 
-    use super::p99;
+    use super::*;
 
     /// Times of 1 to `n` ms, shuffled.
     fn times(n: u64) -> Vec<Duration> {
@@ -282,5 +286,19 @@ mod tests {
             assert_eq!(p99(&mut times(n)), Duration::from_millis(rank), "{n} times");
         }
         assert_eq!(p99(&mut []), Duration::ZERO);
+    }
+
+    #[test]
+    fn every_stream_held_is_pushed_at_most_a_ticks_samples_and_none_waiting_an_empty_push() {
+        let mut streams = BTreeMap::new();
+        streams.insert(3, (0, VecDeque::from(vec![1.0; TICK16 + 5])));
+        streams.insert(7, (1, VecDeque::new()));
+        streams.insert(9, (2, VecDeque::from(vec![2.0; 10])));
+        let (ids, pushed) = take(&mut streams);
+        assert_eq!(ids, [3, 7, 9]);
+        let got: Vec<(usize, usize)> = pushed.iter().map(|(r, s)| (*r, s.len())).collect();
+        assert_eq!(got, [(0, TICK16), (1, 0), (2, 10)]);
+        assert_eq!(streams[&3].1.len(), 5);
+        assert!(streams[&9].1.is_empty());
     }
 }

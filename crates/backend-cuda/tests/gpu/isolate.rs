@@ -206,6 +206,25 @@ fn serve(
     (released, lag, iso)
 }
 
+/// Each stream's release equals the batch run's bit for bit over the samples both released, and ends at most one
+/// step of 4 frames (2 ticks' samples) from it: a stream whose last push falls on the other parity from the batch
+/// run's ends before or after its last step.
+fn same_bits_to_its_end(got: &[Vec<f32>], want: &[Vec<f32>], what: &str) {
+    for (i, (g, w)) in got.iter().zip(want).enumerate() {
+        assert!(!w.is_empty(), "stream {i} released nothing");
+        let n = g.len().min(w.len());
+        if let Some(k) = (0..n).find(|&k| g[k].to_bits() != w[k].to_bits()) {
+            panic!("stream {i} {what}: sample {k} of {n} differs from the batch run's");
+        }
+        assert!(
+            g.len().abs_diff(w.len()) <= 2 * TICK16,
+            "stream {i} {what}: {} samples through the trait, {} through the batch",
+            g.len(),
+            w.len()
+        );
+    }
+}
+
 fn same_bits(got: &[Vec<f32>], want: &[Vec<f32>], what: &str) {
     for (i, (g, w)) in got.iter().zip(want).enumerate() {
         assert!(!w.is_empty(), "stream {i} released nothing");
@@ -239,6 +258,24 @@ fn the_isolator_through_the_trait_releases_what_the_batch_run_releases() {
     };
     let (burst, _) = through_trait(&ctx, 8, &plans, bursty);
     same_bits(&burst, &want, "beside a stream handing 640 a second tick");
+}
+
+/// A client's message that comes a tick late leaves its stream nothing waiting on that tick: it is stepped on
+/// what it has, then catches up, and releases what isolator-batch releases at a tick's samples a tick. One gap on a
+/// tick of each parity, so one falls on the stream's step tick at 4 frames a step.
+#[test]
+fn a_stream_with_nothing_waiting_on_its_step_tick_is_still_stepped() {
+    let (ctx, _stream) = device();
+    let plans = schedule(3, 30);
+    let want = reference(&ctx, 8, &plans);
+    let join = plans[2].join;
+    let late = |i: usize, tick: usize| match (i, tick.saturating_sub(join)) {
+        (2, 10 | 21) => 0,
+        (2, 11 | 22) => 2 * TICK16,
+        _ => TICK16,
+    };
+    let (got, _) = through_trait(&ctx, 8, &plans, late);
+    same_bits_to_its_end(&got, &want, "with two late messages");
 }
 
 /// Seven rows for eight streams: the eighth joins after the stream leaving on tick 90 has ended, on its freed
@@ -550,10 +587,12 @@ fn through_the_engine_the_detector_hears_the_batch_runs_release() {
         let heard = ear.of(s.id);
         let kept: Vec<f32> = w.iter().map(|&x| as_heard(x)).collect();
         let whole = kept.len() / voxasr_engine::voice::FRAME * voxasr_engine::voice::FRAME;
-        assert_eq!(
-            heard.len(),
-            whole,
-            "stream {i}: all of the batch run's release heard"
+        // Stepped every tick while it is open, a stream also releases frames its last audio made computable after
+        // its last push, which the batch run, ending with that push, never steps.
+        assert!(
+            heard.len() >= whole && heard.len() - whole <= 2 * TICK16,
+            "stream {i}: {} samples heard of the batch run's {whole}",
+            heard.len()
         );
         assert!(
             heard
